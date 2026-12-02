@@ -2,6 +2,7 @@ import { interviewQuestions } from '../../server/domain/interview.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { get } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,8 +10,8 @@ import { createInterface } from 'node:readline';
 import { test } from 'node:test';
 import { classStore, openDatabase } from '../../server/infrastructure/class-store.mjs';
 
-async function startServer(database) {
-  const child = spawn(process.execPath, ['server/index.mjs'], {
+async function startServer(database, ...args) {
+  const child = spawn(process.execPath, ['server/index.mjs', ...args], {
     env: {
       ...process.env,
       TEACHER_PASSWORD: 'senha-apenas-para-o-teste',
@@ -635,4 +636,21 @@ test('somente a professora exclui uma turma e invalida inscrições e sessões d
   const replacement = await teacher('/admin/classes', 201, { name: 'Nova turma' });
   assert.ok(replacement.id > target.id);
   await teacher(endpoint, 404, undefined, 'DELETE');
+});
+
+test('Vite aceita o domínio do túnel e rejeita outro domínio', { timeout: 20_000 }, async (context) => {
+  const server = await startServer(':memory:', '--dev');
+  context.after(server.stop);
+
+  function requestHost(host) {
+    return new Promise((resolve, reject) => {
+      get(server.address + '/', { headers: { Host: host } }, (response) => {
+        response.resume();
+        resolve(response.statusCode);
+      }).on('error', reject);
+    });
+  }
+
+  assert.equal(await requestHost('5d3a-2804-2c14-39-8580-c846-2713-378e-cd0c.ngrok-free.app'), 200);
+  assert.equal(await requestHost('outro-tunel.ngrok-free.app'), 403);
 });
