@@ -1,7 +1,7 @@
 export const profiles = [
-  { id: 'sthefanie', name: 'Sthefanie Fernanda' },
-  { id: 'kethelem', name: 'Kethelem' },
-  { id: 'wagner', name: 'Wagner Lucas' },
+  { id: 'sthefanie', legacyName: 'Sthefanie Fernanda', district: 4, station: 'trident' },
+  { id: 'kethelem', legacyName: 'Kethelem', district: 7, station: 'axe' },
+  { id: 'wagner', legacyName: 'Wagner Lucas', district: 9, station: 'sword' },
 ];
 
 const nextScenes = new Map([

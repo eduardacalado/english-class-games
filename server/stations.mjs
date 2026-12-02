@@ -27,7 +27,7 @@ export function stationStore(db, station) {
     FROM station_attempts WHERE participant_id = ? AND station = ? ORDER BY id DESC
   `);
   const waiting = db.prepare(`
-    SELECT a.id, p.name, a.answers, a.submission FROM station_attempts a
+    SELECT a.id, p.name, p.profile_id AS profileId, a.answers, a.submission FROM station_attempts a
     JOIN participants p ON p.id = a.participant_id
     WHERE p.class_id = ? AND a.station = ? AND a.status = 'waiting' ORDER BY a.id
   `);

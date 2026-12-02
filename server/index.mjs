@@ -36,7 +36,7 @@ const cookieOptions = {
 const maxAge = 7 * 24 * 60 * 60 * 1000;
 const findParticipant = db.prepare('SELECT id FROM participants WHERE code = ?');
 const findSession = db.prepare(`
-  SELECT s.participant_id, p.name, p.scene, c.name AS class_name
+  SELECT s.participant_id, p.name, p.scene, p.profile_id AS profileId, c.name AS class_name
   FROM sessions s
   LEFT JOIN participants p ON p.id = s.participant_id
   LEFT JOIN classes c ON c.id = p.class_id
@@ -50,14 +50,19 @@ const chooseAmpert = db.transaction((participantId, choice) => {
   insertAmpertChoice.run(participantId, choice);
   return true;
 });
-const profileIds = new Map(profiles.map(({ name, id }) => [name, id]));
+const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+const profileByDistrict = new Map(profiles.map((profile) => [profile.district, profile]));
+const attemptOwner = db.prepare(`
+  SELECT p.profile_id FROM station_attempts a JOIN participants p ON p.id = a.participant_id
+  WHERE a.id = ? AND p.class_id = ? AND a.station = ?
+`).pluck();
 function stationProgress(session) {
-  const attributes = baseAttributes[profileIds.get(session.name)];
+  const attributes = baseAttributes[session.profileId];
   const progress = { combat: attributes[2], camouflage: attributes[4], completedStations: [] };
   for (const station of stations.values()) {
     const { status } = station.state(session.participant_id);
     if (status === 'approved') progress[station.reward] += 1;
-    if (isCompleted(status)) progress.completedStations.push(station.id);
+    if (station.id === profileById.get(session.profileId).station && isCompleted(status)) progress.completedStations.push(station.id);
   }
   return progress;
 }
@@ -72,15 +77,18 @@ function sessionHash(req) {
   return cookie ? digest(cookie.slice(cookieName.length + 1)) : '';
 }
 
-function authenticate(req, res, participantId) {
+function createSession(req, participantId) {
   const token = randomBytes(32).toString('hex');
   db.transaction(() => {
     pruneSessions.run(Date.now());
     deleteSession.run(sessionHash(req));
     insertSession.run(digest(token), participantId, Date.now() + maxAge);
   })();
-  res.cookie(cookieName, token, { ...cookieOptions, maxAge });
-  res.sendStatus(204);
+  return token;
+}
+
+function authenticate(req, res, participantId) {
+  res.cookie(cookieName, createSession(req, participantId), { ...cookieOptions, maxAge });
 }
 
 api.post('/login/teacher', (req, res) => {
@@ -89,6 +97,7 @@ api.post('/login/teacher', (req, res) => {
     return res.status(401).json({ error: 'Senha inválida.' });
   }
   authenticate(req, res, null);
+  res.sendStatus(204);
 });
 
 api.post('/login/student', (req, res) => {
@@ -96,6 +105,7 @@ api.post('/login/student', (req, res) => {
   const student = typeof code === 'string' && findParticipant.get(code.trim().toUpperCase());
   if (!student) return res.status(401).json({ error: 'Invalid access code.' });
   authenticate(req, res, student.id);
+  res.sendStatus(204);
 });
 
 api.post('/logout', (req, res) => {
@@ -112,13 +122,39 @@ function studentSession(session) {
   return {
     role: 'student',
     name: session.name,
-    profileId: profileIds.get(session.name),
+    profileId: session.profileId,
     classroom: session.class_name,
     scene: session.scene,
+    availableStation: profileById.get(session.profileId).station,
     ...stationProgress(session),
     ampertChoice: findAmpertChoice.get(session.participant_id),
   };
 }
+
+const registerStudent = db.transaction((req, joinCode, name, profileId) => {
+  const enrollment = classrooms.enroll(joinCode, name, profileId);
+  if (enrollment.status !== 'enrolled') return enrollment;
+  return { ...enrollment, token: createSession(req, enrollment.id) };
+});
+
+api.post('/register/student', (req, res) => {
+  if (req.session?.participant_id != null) {
+    return res.status(409).json({ error: 'You are already registered. Sign out to register another student.' });
+  }
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const joinCode = typeof req.body?.joinCode === 'string' ? req.body.joinCode.trim().toUpperCase() : '';
+  const profile = profileByDistrict.get(req.body?.district);
+  if (!name || name.length > 100 || !joinCode || !profile) {
+    return res.status(400).json({ error: 'Enter your class registration code and name, then choose a district.' });
+  }
+  const enrollment = registerStudent.immediate(req, joinCode, name, profile.id);
+  if (enrollment.status === 'missing') return res.status(404).json({ error: 'Class registration code not found.' });
+  if (enrollment.status === 'full') return res.status(409).json({ error: 'This class already has three students.' });
+  res.cookie(cookieName, enrollment.token, { ...cookieOptions, maxAge });
+  res.status(201).json(studentSession({
+    participant_id: enrollment.id, name, profileId: profile.id, class_name: enrollment.classroom, scene: 'intro',
+  }));
+});
 
 api.get('/session', (req, res) => {
   const session = req.session;
@@ -135,13 +171,13 @@ api.post('/student/advance', (req, res) => {
   }
   const leavingTraining = session.scene === 'training-room';
   const next = leavingTraining
-    ? (findAmpertChoice.get(session.participant_id) ? 'ampert-pause' : trainingExitScene(profileIds.get(session.name)))
+    ? (findAmpertChoice.get(session.participant_id) ? 'ampert-pause' : trainingExitScene(session.profileId))
     : nextScene(session.scene);
   if (req.body?.scene !== session.scene || !next) {
     return res.status(409).json({ error: 'This scene cannot be advanced. Refresh to resume.' });
   }
   if (leavingTraining && req.body?.confirmPending !== true &&
-      stationProgress(session).completedStations.length < stations.size) {
+      stationProgress(session).completedStations.length === 0) {
     return res.status(409).json({ error: 'Confirm leaving with unfinished stations.' });
   }
   const result = advanceScene.run(next, session.participant_id, session.scene);
@@ -159,7 +195,7 @@ api.post('/student/ampert/choice', (req, res) => {
   if (choice !== 'accept' && choice !== 'decline') {
     return res.status(400).json({ error: 'Invalid choice.' });
   }
-  if (trainingExitScene(profileIds.get(session.name)) !== 'ampert' ||
+  if (trainingExitScene(session.profileId) !== 'ampert' ||
       !chooseAmpert.immediate(session.participant_id, choice)) {
     return res.status(409).json({ error: 'This invitation is no longer available. Refresh to resume.' });
   }
@@ -174,6 +210,9 @@ stationApi.use((req, res, next) => {
   }
   req.station = stations.get(req.params.station);
   if (!req.station) return res.status(404).json({ error: 'Station not found.' });
+  if (req.station.id !== profileById.get(req.session.profileId).station) {
+    return res.status(403).json({ error: 'This station is reserved for another district.' });
+  }
   next();
 });
 const stationConflict = (res) => res.status(409).json({ error: 'This action is no longer available. Refresh to resume.' });
@@ -225,6 +264,10 @@ admin.get('/classes/:id', (req, res) => {
   if (!classroom) return res.status(404).json({ error: 'Turma não encontrada.' });
   res.json(classroom);
 });
+admin.delete('/classes/:id', (req, res) => {
+  if (!classrooms.remove(req.params.id)) return res.status(404).json({ error: 'Turma não encontrada.' });
+  res.sendStatus(204);
+});
 admin.post('/classes', (req, res) => {
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   if (!name || name.length > 100) {
@@ -232,24 +275,28 @@ admin.post('/classes', (req, res) => {
   }
   res.status(201).json(classrooms.create(name));
 });
+const eligibleReviews = (station, classId) =>
+  station.waiting(classId).filter(({ profileId }) => profileById.get(profileId).station === station.id);
 const classroomDashboard = db.transaction((id) => {
   const classroom = classrooms.get(id, { includeScene: true });
   if (!classroom) return undefined;
   return {
     ...classroom,
     participants: classroom.participants.map((participant) => {
-      const { combat, camouflage } = stationProgress({ name: participant.name, participant_id: participant.id });
-      const attributes = [...baseAttributes[profileIds.get(participant.name)]];
+      const { combat, camouflage } = stationProgress({ profileId: participant.profileId, participant_id: participant.id });
+      const attributes = [...baseAttributes[participant.profileId]];
       attributes[2] = combat;
       attributes[4] = camouflage;
-      const encounters = [...stations.values()].map((station) => ({
-        station: station.id,
-        ...station.state(participant.id),
-        history: station.history(participant.id),
-      }));
-      return { ...participant, attributes, encounters };
+      const encounters = [...stations.values()].flatMap((station) => {
+        const available = station.id === profileById.get(participant.profileId).station;
+        const history = station.history(participant.id);
+        return available || history.length ? [{
+          station: station.id, available, ...station.state(participant.id), history,
+        }] : [];
+      });
+      return { ...participant, district: profileById.get(participant.profileId).district, attributes, encounters };
     }),
-    pending: [...stations.values()].flatMap((station) => station.waiting(id).map((item) => ({
+    pending: [...stations.values()].flatMap((station) => eligibleReviews(station, id).map((item) => ({
       ...item, station: station.id, answerKey: station.answerKey, materialPending: station.materialPending,
     }))).sort((first, second) => first.id - second.id),
   };
@@ -262,7 +309,7 @@ admin.get('/classes/:id/dashboard', (req, res) => {
 admin.get('/classes/:id/:station', (req, res) => {
   const station = stations.get(req.params.station);
   if (!station) return res.status(404).json({ error: 'Estação não encontrada.' });
-  res.json(station.waiting(req.params.id).map((item) => ({
+  res.json(eligibleReviews(station, req.params.id).map((item) => ({
     ...item, answerKey: station.answerKey, materialPending: station.materialPending,
   })));
 });
@@ -274,7 +321,9 @@ admin.post('/classes/:id/:station/:attemptId', (req, res) => {
   const station = stations.get(req.params.station);
   if (!station) return res.status(404).json({ error: 'Estação não encontrada.' });
   const attemptId = Number(req.params.attemptId);
-  const changed = Number.isSafeInteger(attemptId) && attemptId > 0 && (action === 'reopen'
+  const owner = Number.isSafeInteger(attemptId) && attemptId > 0
+    ? attemptOwner.get(attemptId, req.params.id, station.id) : undefined;
+  const changed = owner && profileById.get(owner).station === station.id && (action === 'reopen'
     ? station.reopen(req.params.id, attemptId)
     : station.review(req.params.id, attemptId, action));
   if (!changed) {

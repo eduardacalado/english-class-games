@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api } from './api';
 import { ClassDashboard } from './ClassDashboard';
+import { profiles } from './profiles';
 import { StudentStory, type Scene, type StoryAction, type StudentSession } from './StudentStory';
 
 type Session =
@@ -15,6 +16,8 @@ document.documentElement.lang = teacherPage ? 'pt-BR' : 'en';
 function TeacherClasses() {
   const [classes, setClasses] = useState<Classroom[]>([]);
   const [current, setCurrent] = useState<Classroom>();
+  const [confirmDelete, setConfirmDelete] = useState<number>();
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -24,9 +27,28 @@ function TeacherClasses() {
     api<Classroom[]>('/admin/classes').then(setClasses).catch(report);
   }, []);
 
+  async function remove(classroom: Classroom) {
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      await api('/admin/classes/' + classroom.id, undefined, 'DELETE');
+      setClasses((previous) => previous.filter(({ id }) => id !== classroom.id));
+      setCurrent(undefined);
+      setConfirmDelete(undefined);
+      setNotice(`Turma “${classroom.name}” excluída.`);
+    } catch (error) {
+      report(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+    setConfirmDelete(undefined);
+    setNotice('');
     setError('');
     setBusy(true);
     try {
@@ -42,6 +64,8 @@ function TeacherClasses() {
   }
 
   async function resume(id: number) {
+    setConfirmDelete(undefined);
+    setNotice('');
     setError('');
     setBusy(true);
     try {
@@ -65,7 +89,18 @@ function TeacherClasses() {
       </li>)}
     </ul>}
     {error && <p role="alert">{error}</p>}
-    {current && <ClassDashboard key={current.id} classId={current.id} name={current.name} />}
+    {notice && <p role="status">{notice}</p>}
+    {current && <>
+      {confirmDelete === current.id ? <section aria-labelledby="delete-class-heading">
+        <h2 id="delete-class-heading">Excluir a turma “{current.name}”?</h2>
+        <p>Essa ação apaga permanentemente os cadastros, códigos, respostas e progresso da turma.</p>
+        <div className="story-actions">
+          <button disabled={busy} onClick={() => setConfirmDelete(undefined)}>Cancelar</button>
+          <button disabled={busy} onClick={() => void remove(current)}>Excluir definitivamente</button>
+        </div>
+      </section> : <button disabled={busy} onClick={() => setConfirmDelete(current.id)}>Excluir turma</button>}
+      <ClassDashboard key={current.id} classId={current.id} name={current.name} />
+    </>}
   </>;
 }
 
@@ -80,6 +115,7 @@ function App() {
   const studentBusy = useRef(false);
   const student = session?.role === 'student' ? session : undefined;
   const [studentOffline, setStudentOffline] = useState(false);
+  const [registering, setRegistering] = useState(false);
   const scene = student?.scene;
 
   useEffect(() => {
@@ -129,6 +165,30 @@ function App() {
     }
   }
 
+  async function register(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      setSession(await api<StudentSession>('/register/student', {
+        joinCode: fields.get('joinCode'),
+        name: fields.get('name'),
+        district: Number(fields.get('district')),
+      }));
+      setRegistering(false);
+    } catch (error) {
+      report(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function switchEntry() {
+    setError('');
+    setRegistering(!registering);
+  }
+
   async function advance(student: StudentSession, destination?: StoryAction) {
     studentBusy.current = true;
     studentRequest.current++;
@@ -171,6 +231,22 @@ function App() {
         : <StudentStory student={session} onAdvance={(destination) => advance(session, destination)} />}
       {studentOffline && <p role="status">Connection interrupted. Showing your last saved progress.</p>}
       <button type="button" onClick={() => void logout()}>{teacherPage ? 'Sair' : 'Sign out'}</button>
+    </> : registering && !teacherPage ? <>
+      <h1>Register for your class</h1>
+      <form className="enrollment-form" onSubmit={register}>
+        <label>Class registration code <input name="joinCode" required autoCapitalize="characters" autoComplete="off" /></label>
+        <label>Your name <input name="name" required maxLength={100} autoComplete="name" /></label>
+        <label>District <select name="district" defaultValue="" required>
+          <option value="" disabled>Choose a district</option>
+          {Object.values(profiles).map(({ district, industry }) =>
+            <option key={district} value={district}>District {district} · {industry}</option>
+          )}
+        </select></label>
+        <div className="story-actions">
+          <button disabled={busy}>Save and join</button>
+          <button type="button" disabled={busy} onClick={switchEntry}>Back to sign in</button>
+        </div>
+      </form>
     </> : <>
       <h1>{teacherPage ? 'Acesso da professora' : 'Join your class'}</h1>
       <form onSubmit={login}>
@@ -183,9 +259,12 @@ function App() {
         /></label>
         <button disabled={busy}>{teacherPage ? 'Entrar' : 'Join'}</button>
       </form>
+      {!teacherPage && <div className="story-actions">
+        <button type="button" disabled={busy} onClick={switchEntry}>Register for the first time</button>
+      </div>}
     </>}
     {error && <p role="alert">{error}</p>}
-    <nav><a href={teacherPage ? '/' : '/professora'}>{teacherPage ? 'Entrada do aluno' : 'Acesso da professora'}</a></nav>
+    <nav><a href={teacherPage ? '/' : '/professora'}>{teacherPage ? 'Entrada do aluno' : 'Teacher access'}</a></nav>
   </main>;
 }
 

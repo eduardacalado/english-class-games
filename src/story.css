@@ -8,7 +8,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 main { width: min(68rem, 100%); margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button {
   min-height: 2.75rem;
   padding: .5rem .9rem;
@@ -19,8 +19,8 @@ button {
   cursor: pointer;
 }
 button:disabled { opacity: .65; cursor: wait; }
-input { min-height: 2.75rem; max-width: 100%; padding: .5rem; }
-:where(button, input, a, summary, [tabindex]):focus-visible {
+input, select { min-height: 2.75rem; max-width: 100%; padding: .5rem; }
+:where(button, input, select, a, summary, [tabindex]):focus-visible {
   outline: 2px solid #faf4e7;
   outline-offset: 3px;
 }
@@ -68,3 +68,7 @@ nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .station-form li { margin-block: .75rem; }
 .station-form label { display: grid; gap: .35rem; }
 .station-form input { width: min(100%, 20rem); }
+
+.enrollment-form { display: grid; gap: 1rem; max-width: 28rem; }
+.enrollment-form label { display: grid; gap: .35rem; }
+.enrollment-form .story-actions { margin-block-start: 0; }

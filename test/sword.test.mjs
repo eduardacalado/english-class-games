@@ -23,7 +23,9 @@ test('valida sete respostas escritas ou pedido oral sem respostas', () => {
 test('uma devolução conserva respostas e invalida a aprovação da tentativa antiga', (context) => {
   const db = openDatabase(':memory:');
   context.after(() => db.close());
-  const { id: classId, participants: [{ id }] } = classStore(db).create('Teste');
+  const store = classStore(db);
+  const { id: classId, joinCode } = store.create('Teste');
+  const { id } = store.enroll(joinCode, 'Wagner Lucas', 'wagner');
   const sword = stationStore(db, 'sword');
 
   assert.equal(sword.open(id), false);
@@ -59,7 +61,9 @@ test('preserva a aprovação da Espada quando migra uma turma anterior', (contex
   });
   const path = join(directory, 'class.sqlite');
   db = openDatabase(path);
-  const { id: classId, participants: [{ id }] } = classStore(db).create('Turma anterior');
+  const store = classStore(db);
+  const { id: classId, joinCode } = store.create('Turma anterior');
+  const { id } = store.enroll(joinCode, 'Wagner Lucas', 'wagner');
   db.exec(`
     DROP INDEX station_participant_attempt;
     DROP INDEX station_one_approval;
@@ -90,7 +94,9 @@ test('preserva a aprovação da Espada quando migra uma turma anterior', (contex
 test('reabrir um resultado preserva respostas, invalida a aprovação antiga e libera outra tentativa', (context) => {
   const db = openDatabase(':memory:');
   context.after(() => db.close());
-  const { id: classId, participants: [{ id }] } = classStore(db).create('Reabertura');
+  const store = classStore(db);
+  const { id: classId, joinCode } = store.create('Reabertura');
+  const { id } = store.enroll(joinCode, 'Wagner Lucas', 'wagner');
   const sword = stationStore(db, 'sword');
   db.prepare("UPDATE participants SET scene = 'sword' WHERE id = ?").run(id);
   assert.equal(sword.choose(id, 'fight'), true);

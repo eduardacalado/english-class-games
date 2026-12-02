@@ -23,13 +23,15 @@ type Attempt = {
   approval: 'written' | 'oral' | '' | null;
   reopenedAt: number | null;
 };
-type Encounter = { station: StationId; status: Status; id?: number; history: Attempt[] };
+type Encounter = { station: StationId; available: boolean; status: Status; id?: number; history: Attempt[] };
 type Dashboard = {
+  joinCode: string;
   pending: Review[];
   participants: {
     id: number;
     name: string;
     code: string;
+    district: number;
     scene: Scene;
     ampertChoice: AmpertChoice | null;
     attributes: number[];
@@ -89,6 +91,8 @@ export function ClassDashboard({ classId, name }: { classId: number; name: strin
     {error && <p role="alert">{error}</p>}
     {!summary && !offline && <p role="status">Carregando turma…</p>}
     {summary && <>
+      <p>Código de inscrição da turma <code>{summary.joinCode}</code></p>
+      <p>Compartilhe este código para o primeiro acesso. Depois, entregue a cada aluno seu código individual.</p>
       <section aria-labelledby="pending-reviews">
         <h3 id="pending-reviews">Aguardando revisão</h3>
         {summary.pending.length === 0 && <p>Nenhum envio aguardando revisão.</p>}
@@ -97,18 +101,19 @@ export function ClassDashboard({ classId, name }: { classId: number; name: strin
       </section>
       <section aria-labelledby="student-progress">
         <h3 id="student-progress">Progresso dos alunos</h3>
+        {summary.participants.length === 0 && <p>Nenhum aluno inscrito.</p>}
         {summary.participants.map((student) => <article key={student.id} className="story">
-          <h4>{student.name}</h4>
+          <h4>{student.name} · Distrito {student.district}</h4>
           <p>Código individual <code>{student.code}</code></p>
           <p>Cena atual · {isStation(student.scene) ? stationLabels[student.scene] : sceneLabels[student.scene]}</p>
           <p>Convite de Ampert · {student.ampertChoice === 'accept' ? 'Aceitou' : student.ampertChoice === 'decline' ? 'Recusou' : 'Sem escolha registrada'}</p>
           <ul aria-label="Atributos">
             {student.attributes.map((value, index) => <li key={attributeLabels[index]}>{attributeLabels[index]} <strong>{value}</strong></li>)}
           </ul>
-          {student.encounters.map(({ station, status, history, id }) => <section key={station}>
+          {student.encounters.map(({ station, available, status, history, id }) => <section key={station}>
             <h5>{stationLabels[station]}</h5>
-            <p>{statusLabels[status]}{status !== 'encounter' && ' · ' + decision(station, status)}</p>
-            {id !== undefined && (status === 'approved' || status === 'escaped') &&
+            <p>{available ? statusLabels[status] : 'Histórico anterior à divisão por distrito'}{status !== 'encounter' && ' · ' + decision(station, status)}</p>
+            {available && id !== undefined && (status === 'approved' || status === 'escaped') &&
               <button disabled={busy || offline} onClick={() => void review(station, id, 'reopen')}>Reabrir {stationLabels[station]}</button>}
             {history.length > 0 && <details>
               <summary>Histórico · {history.length} {history.length === 1 ? 'tentativa' : 'tentativas'}</summary>

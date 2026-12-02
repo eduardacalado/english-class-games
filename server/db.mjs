@@ -5,6 +5,8 @@ import Database from 'better-sqlite3';
 
 import { profiles } from './progression.mjs';
 
+const newJoinCode = () => 'J-' + randomBytes(8).toString('hex').toUpperCase();
+
 export function openDatabase(path) {
   mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path);
@@ -24,6 +26,12 @@ export function openDatabase(path) {
       name TEXT NOT NULL,
       created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS class_id_sequence (
+      last_id INTEGER NOT NULL
+    );
+    INSERT INTO class_id_sequence (last_id)
+      SELECT COALESCE(MAX(id), 0) FROM classes
+      HAVING NOT EXISTS (SELECT 1 FROM class_id_sequence);
     CREATE TABLE IF NOT EXISTS participants (
       id INTEGER PRIMARY KEY,
       class_id INTEGER NOT NULL REFERENCES classes(id),
@@ -62,16 +70,40 @@ export function openDatabase(path) {
       CREATE UNIQUE INDEX IF NOT EXISTS station_one_approval
         ON station_attempts (participant_id, station) WHERE status = 'approved' AND reopened_at IS NULL;
     `);
+    if (!db.pragma('table_info(classes)').some(({ name }) => name === 'join_code')) {
+      db.exec('ALTER TABLE classes ADD COLUMN join_code TEXT');
+      const assignJoinCode = db.prepare('UPDATE classes SET join_code = ? WHERE id = ?');
+      for (const { id } of db.prepare('SELECT id FROM classes').all()) assignJoinCode.run(newJoinCode(), id);
+    }
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS class_join_code ON classes (join_code)');
+    if (!db.pragma('table_info(participants)').some(({ name }) => name === 'profile_id')) {
+      db.exec('ALTER TABLE participants ADD COLUMN profile_id TEXT');
+      const assignProfile = db.prepare('UPDATE participants SET profile_id = ? WHERE name = ?');
+      for (const { id, legacyName } of profiles) assignProfile.run(id, legacyName);
+    }
+    const relocate = db.prepare(`
+      UPDATE participants SET scene = 'training-room'
+      WHERE profile_id = ? AND scene IN ('trident', 'axe', 'sword') AND scene <> ?
+    `);
+    for (const { id, station } of profiles) relocate.run(id, station);
   }).immediate();
   return db;
 }
 
 export function classStore(db) {
-  const insert = db.prepare('INSERT INTO classes (name, created_at) VALUES (?, ?)');
-  const enroll = db.prepare('INSERT INTO participants (class_id, name, code) VALUES (?, ?, ?)');
-  const find = db.prepare('SELECT id, name FROM classes WHERE id = ?');
+  const nextClassId = db.prepare('UPDATE class_id_sequence SET last_id = last_id + 1 RETURNING last_id').pluck();
+  const insert = db.prepare('INSERT INTO classes (id, name, created_at, join_code) VALUES (?, ?, ?, ?)');
+  const removeSessions = db.prepare('DELETE FROM sessions WHERE participant_id IN (SELECT id FROM participants WHERE class_id = ?)');
+  const removeChoices = db.prepare('DELETE FROM ampert_choices WHERE participant_id IN (SELECT id FROM participants WHERE class_id = ?)');
+  const removeAttempts = db.prepare('DELETE FROM station_attempts WHERE participant_id IN (SELECT id FROM participants WHERE class_id = ?)');
+  const removeParticipants = db.prepare('DELETE FROM participants WHERE class_id = ?');
+  const removeClass = db.prepare('DELETE FROM classes WHERE id = ?');
+  const enroll = db.prepare('INSERT INTO participants (class_id, name, code, profile_id) VALUES (?, ?, ?, ?)');
+  const findByCode = db.prepare('SELECT id, name FROM classes WHERE join_code = ?');
+  const enrollmentCount = db.prepare('SELECT COUNT(*) FROM participants WHERE class_id = ?').pluck();
+  const find = db.prepare('SELECT id, name, join_code AS joinCode FROM classes WHERE id = ?');
   const students = db.prepare(`
-    SELECT p.id, p.name, p.code, p.scene, a.choice AS ampertChoice
+    SELECT p.id, p.name, p.code, p.scene, p.profile_id AS profileId, a.choice AS ampertChoice
     FROM participants p LEFT JOIN ampert_choices a ON a.participant_id = p.id
     WHERE p.class_id = ? ORDER BY p.id
   `);
@@ -87,11 +119,24 @@ export function classStore(db) {
     get,
     list: () => db.prepare('SELECT id, name FROM classes ORDER BY id DESC').all(),
     create: db.transaction((name) => {
-      const id = Number(insert.run(name, Date.now()).lastInsertRowid);
-      for (const { name: participantName } of profiles) {
-        enroll.run(id, participantName, randomBytes(8).toString('hex').toUpperCase());
-      }
+      const id = nextClassId.get();
+      insert.run(id, name, Date.now(), newJoinCode());
       return get(id);
     }),
+    remove: db.transaction((id) => {
+      removeSessions.run(id);
+      removeChoices.run(id);
+      removeAttempts.run(id);
+      removeParticipants.run(id);
+      return removeClass.run(id).changes === 1;
+    }).immediate,
+    enroll: db.transaction((joinCode, name, profileId) => {
+      const classroom = findByCode.get(joinCode);
+      if (!classroom) return { status: 'missing' };
+      if (enrollmentCount.get(classroom.id) >= profiles.length) return { status: 'full' };
+      const code = randomBytes(8).toString('hex').toUpperCase();
+      const id = Number(enroll.run(classroom.id, name, code, profileId).lastInsertRowid);
+      return { status: 'enrolled', id, classroom: classroom.name };
+    }).immediate,
   };
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { attributeLabels, profiles, type ProfileId } from './profiles';
 import { Choices, Dialogue } from './StoryControls';
 import { StationEncounter } from './StationEncounter';
-import { isStation, stationContent, stationIds, type StationId } from './station-content';
+import { isStation, stationContent, type StationId } from './station-content';
 import './story.css';
 
 export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
@@ -20,6 +20,7 @@ export type StudentSession = {
   combat: number;
   camouflage: number;
   completedStations: StationId[];
+  availableStation: StationId;
   ampertChoice?: AmpertChoice;
 };
 
@@ -48,7 +49,8 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
   const confirmationTitle = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const pending = stationIds.filter((station) => !student.completedStations.includes(station));
+  const station = student.availableStation;
+  const completed = student.completedStations.includes(station);
   useEffect(() => {
     title.current?.focus();
     if (scene !== 'training-room') setConfirming(false);
@@ -117,10 +119,10 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
         {heading('Training room')}
         <p>Combat: <strong>{student.combat}</strong></p>
         <p>Camouflage: <strong>{student.camouflage}</strong></p>
-        <p>Choose a training station.</p>
+        <p>Visit your district’s training station.</p>
         {confirming ? <section aria-labelledby="pending-stations">
           <h2 id="pending-stations" ref={confirmationTitle} tabIndex={-1}>Leave with unfinished stations?</h2>
-          <ul>{pending.map((station) => <li key={station}>{stationContent[station].label}</li>)}</ul>
+          <ul><li>{stationContent[station].label}</li></ul>
           <Choices disabled={busy} options={[
             { label: 'Cancel', onChoose: () => {
               setConfirming(false);
@@ -129,11 +131,11 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
             { label: 'Leave training', onChoose: () => void advance({ confirmPending: true }) },
           ]} />
         </section> : <Choices disabled={busy} options={[
-          ...stationIds.map((station) => ({
-            label: stationContent[station].label + (student.completedStations.includes(station) ? ' · Completed' : ''),
+          {
+            label: stationContent[station].label + (completed ? ' · Completed' : ''),
             onChoose: () => void advance({ station, action: 'open' }),
-          })),
-          { label: 'Next', onChoose: () => pending.length ? setConfirming(true) : void advance() },
+          },
+          { label: 'Next', onChoose: () => completed ? void advance() : setConfirming(true) },
         ]} />}
       </div>
     </>}

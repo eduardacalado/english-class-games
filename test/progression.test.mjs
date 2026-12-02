@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextScene, trainingExitScene } from '../server/progression.mjs';
+import { nextScene, profiles, trainingExitScene } from '../server/progression.mjs';
 
 test('a abertura avança por distrito, ficha e mentor antes da sala', () => {
   const scenes = ['intro', 'district', 'profile', 'mentor', 'training-room'];
@@ -21,4 +21,10 @@ test('a saída encaminha somente os perfis previstos e as pausas aguardam contin
   for (const scene of ['ampert', 'ampert-pause', 'training-pause']) {
     assert.equal(nextScene(scene), undefined);
   }
+});
+
+test('cada perfil tem apenas a estação do distrito correspondente', () => {
+  assert.deepEqual(profiles.map(({ id, station }) => [id, station]), [
+    ['sthefanie', 'trident'], ['kethelem', 'axe'], ['wagner', 'sword'],
+  ]);
 });

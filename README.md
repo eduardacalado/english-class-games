@@ -1,6 +1,6 @@
 # Hunger Games Class
 
-Jogo narrativo para aula de inglês. Cada turma tem três perfis com código, progresso e resultados individuais.
+Jogo narrativo para aula de inglês. Cada turma recebe até três alunos, com código, progresso e resultados individuais.
 
 ## Instalação e configuração
 
@@ -49,15 +49,18 @@ Use a URL HTTPS indicada pelo ngrok. Para a professora, acrescente `/professora`
 ## Criar ou retomar uma turma
 
 1. Abra `/professora` e entre com a senha configurada no servidor.
-2. Digite o nome da turma e selecione **Criar turma**. Distribua a cada aluno apenas o código correspondente ao próprio perfil.
-3. Cada aluno abre `/` no seu dispositivo ou em um perfil de navegador separado. Sessões de abas do mesmo perfil compartilham o cookie.
-4. No painel, revise primeiro os envios em **Aguardando revisão**. Depois do reinício, abra o painel e selecione **Retomar** ao lado do nome da turma. Os códigos, o progresso e o histórico vêm do mesmo banco SQLite.
+2. Digite o nome da turma, selecione **Criar turma** e compartilhe o **Código de inscrição da turma** que aparece no painel.
+3. Cada aluno abre `/` no próprio dispositivo ou em um perfil separado do navegador, seleciona **Register for the first time** e informa o código da turma, o nome e o distrito. **Save and join** salva o cadastro e abre o jogo.
+4. No painel, entregue a cada aluno o **Código individual** exibido ao lado de seu nome. Nos próximos acessos, o aluno usa esse código no campo **Access code**. Abas do mesmo perfil de navegador compartilham a sessão.
+5. No painel, revise primeiro os envios em **Aguardando revisão**. Depois do reinício, abra o painel e selecione **Retomar** ao lado do nome da turma. Os códigos, o progresso e o histórico vêm do mesmo banco SQLite.
+
+Para remover uma turma, abra-a no painel, selecione **Excluir turma** e confirme em **Excluir definitivamente**. A exclusão apaga os cadastros, respostas, progresso e códigos da turma e invalida as sessões dos seus alunos.
 
 ## Desenvolvimento e próxima cena
 
 Com `.env` configurado, `npm run dev` inicia o Express com Vite para desenvolvimento. Execute `npm test` para os testes, `npm run typecheck` para o TypeScript e `npm run build` antes de usar o modo de aula.
 
-Por exemplo, quando houver roteiro para continuar a pausa de Sthefanie, acrescente `['training-pause', 'after-training']` ao mapa `nextScenes` de `server/progression.mjs`. O endpoint `POST /api/student/advance` já confere a cena salva na sessão e persiste a transição. Em `src/StudentStory.tsx`, adicione `'after-training'` ao tipo `Scene`, renderize a nova cena em inglês e use `next('Continue')` na pausa de Sthefanie. Em `src/ClassDashboard.tsx`, adicione o rótulo em português ao mapa `sceneLabels`. Atualize os testes de progressão e HTTP para cobrir o avanço e a retomada da nova cena após recarga.
+Por exemplo, quando houver roteiro para continuar a pausa do Distrito 4, acrescente `['training-pause', 'after-training']` ao mapa `nextScenes` de `server/progression.mjs`. O endpoint `POST /api/student/advance` já confere a cena salva na sessão e persiste a transição. Em `src/StudentStory.tsx`, adicione `'after-training'` ao tipo `Scene`, renderize a nova cena em inglês e use `next('Continue')` na pausa do Distrito 4. Em `src/ClassDashboard.tsx`, adicione o rótulo em português ao mapa `sceneLabels`. Atualize os testes de progressão e HTTP para cobrir o avanço e a retomada da nova cena após recarga.
 
 ## Pre-commit
 
