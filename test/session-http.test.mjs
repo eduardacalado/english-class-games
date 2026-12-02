@@ -388,3 +388,32 @@ test('painel acompanha, reabre e reaprove uma estação, com histórico após re
   assert.deepEqual(await second(dashboard, 200), final);
   assert.equal((await student('/session', 200)).combat, 4);
 });
+
+test('modo de aula informa quando a porta escolhida já está ocupada', { timeout: 20_000 }, async (context) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hunger-games-port-'));
+  const server = await startServer(join(directory, 'running.sqlite'));
+  context.after(async () => {
+    try {
+      await server.stop();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+  const port = new URL(server.address).port;
+  const child = spawn(process.execPath, ['server/index.mjs'], {
+    env: {
+      ...process.env,
+      HOST: '127.0.0.1',
+      PORT: port,
+      TEACHER_PASSWORD: 'senha-apenas-para-o-teste',
+      DATABASE_PATH: join(directory, 'second.sqlite'),
+    },
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  let errorOutput = '';
+  child.stderr.setEncoding('utf8').on('data', (chunk) => { errorOutput += chunk; });
+  const [exitCode] = await once(child, 'close');
+  assert.equal(exitCode, 1);
+  assert.ok(errorOutput.includes('Não foi possível iniciar o servidor em 127.0.0.1:' + port));
+  assert.match(errorOutput, /EADDRINUSE/);
+});

@@ -1,9 +1,9 @@
 # Retomada do projeto
 
 Retomar em: etapas/09-entrega.md
-Estado: artes e jogabilidade móvel verificadas.
-Última evidência: 17 testes e build passaram. Chrome confirmou o fluxo em viewport móvel e a correção no painel de notebook.
-Próxima ação concreta: abrir etapas/09-entrega.md e preparar o ensaio de aula com uma turma de teste e três acessos individuais.
+Estado: preparação e ensaio local da aula concluídos. Validação no ambiente da aula pendente.
+Última evidência: 18 testes e build passaram. A professora e os três alunos concluíram o ensaio em sessões isoladas no Chrome.
+Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, confirmar a URL HTTPS do ngrok em um celular físico quando houver autorização para abrir o túnel. Usar a porta anunciada por npm start e seguir a seção de acesso pela internet do README.
 
 | Etapa | Estado |
 |---|---|
@@ -15,14 +15,14 @@ Próxima ação concreta: abrir etapas/09-entrega.md e preparar o ensaio de aula
 | 06 Ampert e saída | Concluída |
 | 07 Painel e correções | Concluída |
 | 08 Artes e mobile | Concluída |
-| 09 Entrega de aula | Pendente |
+| 09 Entrega de aula | Ensaio local concluído. Celular físico e túnel real pendentes. |
 
 ## Checkpoint da última sessão
 
-- Comparei os WebPs de `src/art/` com as páginas 5–10, 12, 14, 16–17, 19, 21–22, 24, 26–27 e 29 do PDF local. As fichas, mentores, encontros e resultados usam as artes correspondentes. Os controles da sala usam rótulos em HTML e CSS no lugar dos ícones independentes da p. 12.
-- `src/StudentStory.tsx` e `src/story.css` exibem o estandarte também em telas estreitas e o brasão na ficha. Os campos mediam 38 px e agora medem no mínimo 44 px. `src/StationEncounter.tsx` direciona o foco ao encontro, exercício e resultado e indica quando o envio está sendo salvo. `index.html` permite redimensionar o conteúdo com o teclado virtual em navegadores compatíveis.
-- Consultei as quatro folhas PNG e conferi suas transcrições, inclusive os 14 itens de possessivos compartilhados pelas pp. 30–31, e o gabarito do Tridente. Removi 31 PNGs de exercícios, gráficos e sombras, incluindo as máscaras correspondentes. `referencias/INVENTARIO.md` e `referencias/assets/INDICE.md` registram os equivalentes web, os arquivos preservados e suas páginas de origem.
-- Após a limpeza, o Chrome headless confirmou abertura, distrito, ficha, mentora, sala, decisão, exercício, espera e resultado do Tridente em 320 × 640, sem rolagem horizontal ou ampliação e com as artes da mesma origem. Com altura reduzida para 300 px, o último campo ficou com foco e o botão Submit answers aceitou toque a escala 1. O teclado foi simulado pela alteração da viewport, sem aparelho físico.
-- O painel em 1280 × 720 mostrou as sete respostas e o gabarito apenas para a professora. A aprovação apareceu no celular emulado e elevou Camouflage de 1 para 2. Com atraso de rede simulado, a estação exibiu os avisos de carregamento e salvamento antes da espera.
-- `test/visual-references.test.mjs` verifica links, índice, atributos, contagem de itens transcritos e o gabarito preservado. `npm test` passou (17/17), `npm run build` passou e `git diff --check` passou.
-- O formulário de possessivos continua aguardando a associação editorial das variantes. A retomada para a entrega de aula está em `etapas/09-entrega.md`.
+- `README.md` documenta a instalação, o modo de aula, a porta efetiva do ngrok, a criação e retomada de turmas e um exemplo de nova cena ligado ao fluxo real. `.env.example` deixa a senha da professora em branco para configuração local.
+- `server/index.mjs` informa o endereço e a causa quando a inicialização falha. `test/session-http.test.mjs` reproduz uma porta ocupada e verifica o diagnóstico e o código de saída. `npm test` passou (18/18), `npm run build` passou e `git diff --check` passou.
+- Ensaiei o build servido por `npm start` com configuração e SQLite temporários. A porta padrão estava ocupada neste ambiente e o ensaio usou a porta local 32817. As duas entradas, os arquivos estáticos, as artes e a API responderam pela mesma origem. Conferi os arquivos de texto do build para URLs fixas de loopback, nomes de configuração privada e a senha aleatória do ensaio. As requisições para `.env`, banco SQLite e código-fonte retornaram 404.
+- No Chrome headless, usei quatro contextos isolados, com painel em 1280 × 720 e alunos em 360 × 740. Conferi os três perfis, fichas, mentores, códigos e artes. Sthefanie teve as sete respostas do Tridente devolvidas e preservadas, reenviou e recebeu aprovação escrita (+1 Camouflage). Kethelem recebeu aprovação oral no Machado (+1 Combat). Wagner fugiu na Espada e manteve o Combate. Os três confirmaram a saída com duas estações pendentes.
+- Depois do reinício, a professora retomou a turma com os mesmos códigos e histórico. Os três alunos recuperaram atributos e cenas. Sthefanie ficou na pausa e as escolhas de Ampert permaneceram Accept para Kethelem e Decline para Wagner.
+- Validação de ambiente pendente em celular físico e túnel ngrok real. O ensaio foi local por HTTP e nenhum túnel foi aberto. Na primeira aula, conferir a entrada HTTPS da professora, o acesso e a arte em um celular físico e a persistência da sessão após recarga. O teste de teclado na etapa 08 foi feito em viewport emulada.
+- Pendências editoriais: associar as variantes de possessivos das pp. 30–31 ao convite, definir consequências de Accept e Decline e escrever a continuação da pausa de Sthefanie. Os botões de texto da sala substituem os ícones independentes da p. 12, conforme o inventário.

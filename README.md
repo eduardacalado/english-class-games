@@ -1,18 +1,25 @@
 # Hunger Games Class
 
-Base de uma aula de inglês com acesso da professora e códigos individuais para três participantes por turma.
+Jogo narrativo para aula de inglês. Cada turma tem três perfis com código, progresso e resultados individuais.
 
-## Desenvolvimento local
+## Instalação e configuração
 
-Requer Node.js 20.18 ou superior e npm. Em plataformas sem binário pré-compilado do better-sqlite3, são necessárias as ferramentas de compilação do node-gyp.
+Na raiz do projeto, com Node.js 20.18 ou superior e npm, execute os comandos abaixo. Se a sua plataforma precisar compilar o better-sqlite3, instale também as ferramentas do node-gyp.
 
 ```sh
 npm ci
 cp .env.example .env
-npm run dev
 ```
 
-Depois de copiar o arquivo, preencha `TEACHER_PASSWORD` em `.env` antes de iniciar o servidor. Abra /professora para entrar, criar uma turma ou retomar uma turma existente. Distribua a cada participante apenas o código dele. Os alunos entram em / usando navegadores ou dispositivos separados.
+Copie o modelo apenas na primeira configuração. Em `.env`, defina uma senha própria da professora em `TEACHER_PASSWORD`. O arquivo `.env` é local e fica fora do Git.
+
+| Variável | Configuração de aula |
+|---|---|
+| `TEACHER_PASSWORD` | Senha de acesso ao painel. |
+| `HOST` | `127.0.0.1` para o computador da professora e para o ngrok na mesma máquina. Use `0.0.0.0` se os dispositivos forem acessar diretamente pela rede local. |
+| `PORT` | `3000` por padrão. Confira a porta na mensagem `HTTP listening on ...` ao iniciar. |
+| `DATABASE_PATH` | `data/class.sqlite` por padrão. Use o mesmo arquivo para recuperar a turma após reiniciar. |
+| `COOKIE_SECURE` | `false` para o ensaio local por HTTP. Use `true` para acessar pelo endereço HTTPS do ngrok. |
 
 ## Modo de aula
 
@@ -21,13 +28,40 @@ npm run build
 npm start
 ```
 
-O servidor serve o frontend e a API na mesma origem. Por padrão, escuta em http://127.0.0.1:3000 e guarda as turmas e sessões em `data/class.sqlite`. Para acesso de outros dispositivos da rede local, configure `HOST=0.0.0.0` e use o endereço IP da máquina servidora. Ao servir por HTTPS, configure `COOKIE_SECURE=true`.
+O Express serve a aplicação compilada, as artes e a API `/api` pela mesma origem. O endereço local padrão é `http://127.0.0.1:3000`. Se os celulares acessarem pela rede local, abra o IP do computador que executa o servidor, com a mesma porta. Se a porta estiver ocupada, escolha outra em `PORT`, reinicie e use o endereço exibido no log.
 
-Execute `npm test` para rodar os testes unitários da base de turmas e o teste de integração da API com SQLite temporário. Execute `npm run typecheck` para verificar o TypeScript.
+## Acesso pela internet com ngrok
+
+Quando for abrir o acesso da aula, instale o agente oficial na máquina do servidor e configure o authtoken da sua conta. [Guia oficial do ngrok](https://ngrok.com/docs/gateway/endpoints/agent-cli-quickstart)
+
+```sh
+ngrok config add-authtoken SEU_AUTHTOKEN
+```
+
+Configure `COOKIE_SECURE=true` em `.env` e inicie o servidor com `npm start`. Em outro terminal, encaminhe a porta que apareceu no log. O exemplo usa a porta padrão.
+
+```sh
+ngrok http 127.0.0.1:3000
+```
+
+Use a URL HTTPS indicada pelo ngrok. Para a professora, acrescente `/professora` ao endereço. Para o aluno, use a raiz desse mesmo endereço. Ao terminar a aula, encerre o ngrok com Ctrl+C e depois pare o servidor.
+
+## Criar ou retomar uma turma
+
+1. Abra `/professora` e entre com a senha configurada no servidor.
+2. Digite o nome da turma e selecione **Criar turma**. Distribua a cada aluno apenas o código correspondente ao próprio perfil.
+3. Cada aluno abre `/` no seu dispositivo ou em um perfil de navegador separado. Sessões de abas do mesmo perfil compartilham o cookie.
+4. No painel, revise primeiro os envios em **Aguardando revisão**. Depois do reinício, abra o painel e selecione **Retomar** ao lado do nome da turma. Os códigos, o progresso e o histórico vêm do mesmo banco SQLite.
+
+## Desenvolvimento e próxima cena
+
+Com `.env` configurado, `npm run dev` inicia o Express com Vite para desenvolvimento. Execute `npm test` para os testes, `npm run typecheck` para o TypeScript e `npm run build` antes de usar o modo de aula.
+
+Por exemplo, quando houver roteiro para continuar a pausa de Sthefanie, acrescente `['training-pause', 'after-training']` ao mapa `nextScenes` de `server/progression.mjs`. O endpoint `POST /api/student/advance` já confere a cena salva na sessão e persiste a transição. Em `src/StudentStory.tsx`, adicione `'after-training'` ao tipo `Scene`, renderize a nova cena em inglês e use `next('Continue')` na pausa de Sthefanie. Em `src/ClassDashboard.tsx`, adicione o rótulo em português ao mapa `sceneLabels`. Atualize os testes de progressão e HTTP para cobrir o avanço e a retomada da nova cena após recarga.
 
 ## Pre-commit
 
-Ative o hook versionado uma vez por clone:
+Ative o hook versionado uma vez por clone.
 
 ```sh
 git config --local core.hooksPath .githooks

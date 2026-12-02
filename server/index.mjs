@@ -304,6 +304,11 @@ if (process.argv.includes('--dev')) {
 
 const host = process.env.HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 3000);
-const server = app.listen(port, host, () => {
+const server = app.listen(port, host, (error) => {
+  if (error) {
+    console.error(`Não foi possível iniciar o servidor em ${host}:${port}. ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
   console.log(`HTTP listening on http://${host}:${server.address().port}`);
 });
