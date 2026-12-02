@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { StudentSession, StoryAction, Session } from '../api/contracts';
-import { getSession, loginSession, registerStudent, chooseAmpert, navigateStation, advanceScene, logoutSession } from '../api/operations';
+import { getSession, loginSession, registerStudent, progressInterview, chooseAmpert, navigateStation, advanceScene, logoutSession } from '../api/operations';
 
 export function useSession(role: Session['role']) {
   const teacherPage = role === 'teacher';
@@ -93,7 +93,10 @@ export function useSession(role: Session['role']) {
     setError('');
     setStudentOffline(false);
     try {
-      if (destination && 'ampertChoice' in destination) {
+      if (destination && 'interviewPosition' in destination) {
+        const updated = await progressInterview(destination.interviewPosition);
+        setSession((current) => current === student ? updated : current);
+      } else if (destination && 'ampertChoice' in destination) {
         const updated = await chooseAmpert(destination.ampertChoice);
         setSession((current) => current === student ? updated : current);
       } else if (destination && 'station' in destination) {
@@ -111,6 +114,7 @@ export function useSession(role: Session['role']) {
   }
 
   async function logout() {
+    setBusy(true);
     studentRequest.current++;
     setStudentOffline(false);
     setError('');
@@ -119,6 +123,8 @@ export function useSession(role: Session['role']) {
       setSession(undefined);
     } catch (error) {
       report(error);
+    } finally {
+      setBusy(false);
     }
   }
 

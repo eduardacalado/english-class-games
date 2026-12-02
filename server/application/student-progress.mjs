@@ -1,6 +1,6 @@
 import { isCompleted } from '../domain/station-rules.mjs';
 
-export function studentProgress({ baseAttributes, stations, profileById, findAmpertChoice }) {
+export function studentProgress({ baseAttributes, stations, profileById, findAmpertChoice, findInterview }) {
   function stationProgress(session) {
     const attributes = baseAttributes[session.profileId];
     const progress = { combat: attributes[2], camouflage: attributes[4], completedStations: [] };
@@ -13,7 +13,11 @@ export function studentProgress({ baseAttributes, stations, profileById, findAmp
   }
 
   function studentSession(session) {
+    const interview = session.scene === 'interview' ? findInterview(session.participant_id) : undefined;
     return {
+      ...(interview && {
+        interview: { position: interview.position, question: JSON.parse(interview.questions)[interview.position - 1] },
+      }),
       role: 'student',
       name: session.name,
       profileId: session.profileId,

@@ -9,6 +9,7 @@ export const getSession = () => api<Session>('/session');
 export const loginSession = (role: Session['role'], body: object) => api('/login/' + role, body);
 export const logoutSession = () => api('/logout', {});
 export const registerStudent = (body: object) => api<StudentSession>('/register/student', body);
+export const progressInterview = (position: number) => api<StudentSession>('/student/interview', { position });
 export const chooseAmpert = (choice: AmpertChoice) => api<StudentSession>('/student/ampert/choice', { choice });
 export const advanceScene = (scene: Scene) => api<{ scene: Scene }>('/student/advance', { scene });
 export const navigateStation = (station: StationId, action: 'open' | 'leave') => api<StudentSession>(stationPath(station) + '/' + action, {});

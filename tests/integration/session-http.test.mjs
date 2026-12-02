@@ -1,3 +1,4 @@
+import { interviewQuestions } from '../../server/domain/interview.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -127,6 +128,8 @@ test('autentica clientes separados e preserva a turma e as sessões após reiní
   await first('/logout', 204, {});
   await first('/session', 401);
   assert.deepEqual(await second('/session', 200), expected[1]);
+  await first('/login/student', 204, { code: sthefanie.code });
+  assert.deepEqual(await first('/session', 200), expected[0]);
 });
 
 test('Espada: isola tentativas de Wagner em turmas distintas, preserva devolução e registra fuga', { timeout: 20_000 }, async (context) => {
@@ -346,6 +349,34 @@ test('saída: exige concluir a estação, preserva pausas e registra escolhas in
   await server.stop();
   server = await startServer(database);
   await verifySaved();
+
+  const interviewPath = '/student/interview';
+  await anonymous(interviewPath, 401, { position: 0 });
+  await teacher(interviewPath, 403, { position: 0 });
+  const interviews = [[sthefanie, 4], [kethelem, 7], [wagner, 9]];
+  const started = await Promise.all(interviews.map(([student]) => student(interviewPath, 200, { position: 0 })));
+  await server.stop();
+  server = await startServer(database);
+
+  for (const [index, [student, district]] of interviews.entries()) {
+    assert.deepEqual(await student('/session', 200), started[index]);
+    await student(interviewPath, 409, { position: 0 });
+    const questions = new Set();
+    let state = started[index];
+    for (let position = 1; position <= 5; position++) {
+      assert.equal(state.interview.position, position);
+      assert.ok(interviewQuestions[district].includes(state.interview.question));
+      assert.deepEqual(Object.keys(state.interview).sort(), ['position', 'question']);
+      questions.add(state.interview.question);
+      state = await student(interviewPath, 200, { position });
+      await student(interviewPath, 409, { position });
+    }
+    assert.equal(questions.size, 5);
+    assert.equal(state.scene, 'interview-complete');
+    assert.equal(state.interview, undefined);
+  }
+  const classroom = await teacher('/admin/classes/' + id + '/dashboard', 200);
+  assert.ok(classroom.participants.every(({ scene }) => scene === 'interview-complete'));
 });
 
 test('painel acompanha, reabre e reaprove uma estação, com histórico após reinício', { timeout: 20_000 }, async (context) => {

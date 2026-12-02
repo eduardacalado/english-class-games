@@ -9,7 +9,7 @@ export function useStudentStory(student: StudentSession, onAdvance: (destination
   const [busy, setBusy] = useState(false);
   const station = student.availableStation;
   const completed = student.completedStations.includes(station);
-  useEffect(() => { title.current?.focus(); }, [scene]);
+  useEffect(() => { title.current?.focus(); }, [scene, student.interview?.position]);
 
   async function advance(destination?: StoryAction) {
     setBusy(true);

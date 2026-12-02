@@ -8,6 +8,7 @@ import { styles } from './style';
 const sceneLabels = {
   intro: 'Abertura', district: 'Distrito', profile: 'Ficha', mentor: 'Mentor',
   'training-room': 'Sala de treino', ampert: 'Convite de Ampert',
+  interview: 'Entrevista em andamento', 'interview-complete': 'Entrevista concluída',
   'ampert-pause': 'Pausa após o convite', 'training-pause': 'Pausa após o treino',
 };
 const statusLabels = {

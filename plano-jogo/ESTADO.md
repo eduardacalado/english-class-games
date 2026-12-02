@@ -2,7 +2,7 @@
 
 Retomar em: etapas/09-entrega.md
 Estado: preparação e ensaio local da aula concluídos. Validação no ambiente da aula pendente.
-Última evidência: 22 testes e build passaram. O teste visual confirmou o fundo no formulário do Tridente em celular e desktop.
+Última evidência: 23 testes e build passaram. O Chrome confirmou que a recompensa do Distrito 9 cabe na área visível em 320 × 640 e 1440 × 900.
 Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, confirmar a URL HTTPS do ngrok em um celular físico quando houver autorização para abrir o túnel. Usar a porta anunciada por npm start e seguir a seção de acesso pela internet do README.
 
 | Etapa | Estado |
@@ -87,3 +87,52 @@ Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, co
 - `src/StudentStory.tsx` e `src/story.css` compartilham a imagem da sala entre a sala de treino e todas as telas das estações. Um degradê mantém o contraste atrás do formulário.
 - `scripts/visual-smoke.mjs` compara capturas com o fundo visível e oculto no formulário do Tridente em 320 × 640 e 1440 × 900 e verifica a tela após enviar. O teste conclui a aprovação escrita e confirma a arte do resultado. `README.md` registra a cobertura ampliada.
 - `npm test` passou (22/22), o build passou, a versão ampliada do teste visual passou no build de produção e `git diff --check` passou. Também inspecionei a captura do formulário em desktop. O próximo aceite em ambiente de aula continua sendo celular físico via túnel HTTPS.
+
+
+## Recompensa do Distrito 9
+
+- `src/components/student/StudentStory/index.tsx` exibe `referencias/assets/tributos-distrito-9.png` e a mensagem de recompensa na pausa após aceitar o convite de Ampert com o Distrito 9. A cena usa a escolha persistida. `plano-jogo/ROTEIRO.md` registra esse desfecho.
+- `scripts/visual-smoke.mjs` cobre aceite, recusa, recarga e carregamento da arte pela mesma origem em viewport de 320 × 640. Os seletores de cena usam o atributo `data-scene` e os de layout reconhecem os CSS Modules.
+- `npm test` passou (23/23), o build passou e o teste visual passou no Chrome com o build de produção. O próximo aceite de ambiente segue sendo o ensaio em celular físico via HTTPS.
+
+## Menu lateral do aluno
+
+- `src/pages/StudentPage/index.tsx` e `src/app/story.module.css` adicionam o menu lateral com **Sign out**. `src/app/useSession.ts` indica quando o logout está em andamento. O README descreve o fluxo.
+- `tests/integration/session-http.test.mjs` cobre saída e novo login com retomada. `scripts/visual-smoke.mjs` verifica abertura do menu por teclado, permanência no login após recarga e retorno à cena salva pelo código individual.
+- `npm test` passou (23/23), o build passou, o teste visual passou no Chrome em 320 × 640 e `git diff --check` passou. O aceite de ambiente em celular físico via HTTPS continua pendente.
+
+## Acesso da professora pelo login
+
+- `src/pages/StudentPage/index.tsx` e `src/app/story.module.css` adicionam **Teacher access** à tela de login. O link leva a `/professora`. O README documenta a entrada.
+- `scripts/visual-smoke.mjs` verifica o formulário de senha após clicar em **Teacher access**, o retorno pela **Entrada do aluno** e a retomada pelo código individual. `npm test` passou (23/23), o build passou e o Chrome confirmou o fluxo em viewport de 320 × 640. O aceite em celular físico via HTTPS segue pendente.
+
+## Artes do convite de Ampert
+
+- `src/components/student/StudentStory/index.tsx` carrega a recompensa de `src/assets/district-9-tributes.png` e aplica o fundo da sala de treinamento ao convite de Ampert e à pausa após a escolha.
+- `scripts/visual-smoke.mjs` verifica o novo caminho do PNG e a renderização do fundo nas duas cenas em 320 × 640 e 1440 × 900. `npm test` passou (23/23), o build passou, o teste visual no Chrome passou e `git diff --check` passou. O aceite em celular físico via HTTPS segue pendente.
+
+## Layout da recompensa do Distrito 9
+
+- `src/components/student/StudentStory/index.tsx` e `src/app/story.module.css` ampliam a mensagem e reservam 46% da largura do bloco à imagem dos tributos em telas largas. Em telas estreitas, a imagem ocupa a largura do bloco abaixo da mensagem.
+- `scripts/visual-smoke.mjs` verifica o tamanho do texto, a posição e a largura da imagem em 320 × 640 e 1440 × 900. `npm test` passou (23/23), o build passou, o teste visual no Chrome passou e `git diff --check` passou. O aceite em celular físico via HTTPS segue pendente.
+
+## Altura da recompensa do Distrito 9
+
+- `src/components/student/StudentStory/index.tsx` e `src/app/story.module.css` encaixam a recompensa na altura visível abaixo do menu. A arte usa o espaço restante e recorta a parte inferior conforme necessário, com a largura e a tipografia da versão anterior. Em alturas muito baixas ou com zoom elevado, a cena permite rolagem interna para manter o texto acessível.
+- `scripts/visual-smoke.mjs` verifica o recorte e a ausência de rolagem da página e da cena em 320 × 640 e 1440 × 900. `npm test` passou (23/23), o build passou, o teste visual no Chrome passou e `git diff --check` passou. O aceite em celular físico por HTTPS segue pendente.
+
+## Entrevista oral
+
+- `server/domain/interview.mjs` contém as 45 perguntas fornecidas. A aplicação e o SQLite salvam cinco perguntas sorteadas sem repetição por aluno, a posição e a conclusão. A API entrega uma pergunta por vez e rejeita avanços de uma posição antiga.
+- `src/components/student/StudentStory/` oferece **Start interview** pelas duas pausas da história e apresenta a entrevista com as artes existentes. O painel mostra o andamento ou a conclusão.
+- `npm test` passou (24/24), o build e `git diff --check` passaram. O Chrome verificou as artes, a retomada após recarga e as cinco perguntas até a conclusão em tamanhos de celular e desktop. Os testes HTTP cobriram os três distritos e a retomada após reinício. Próximo aceite de ambiente na etapa 09: celular físico via HTTPS.
+
+## Retrato do entrevistador
+
+- `src/app/story.module.css` amplia o retrato de Ceaser na entrevista. `scripts/visual-smoke.mjs` verifica a altura ampliada e a largura da página em 320 × 640 e 1440 × 900.
+- Os 24 testes, o build, o ensaio visual no Chrome e `git diff --check` passaram. O aceite em celular físico por HTTPS segue pendente.
+
+## Retratos dos tributos nas estações
+
+- `src/components/student/StationEncounter/index.tsx` aplica aos encontros e resultados de Panache, Maritte e Silka o mesmo layout de retrato ampliado da entrevista, definido em `src/app/story.module.css`.
+- `scripts/visual-smoke.mjs` confirma a altura ampliada do retrato de Maritte em 320 × 640 e 1440 × 900. Os 24 testes, o build, o ensaio visual no Chrome e `git diff --check` passaram. O aceite em celular físico por HTTPS segue pendente.

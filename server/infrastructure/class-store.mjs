@@ -39,6 +39,11 @@ export function openDatabase(path) {
       code TEXT NOT NULL UNIQUE,
       scene TEXT NOT NULL DEFAULT 'intro'
     );
+    CREATE TABLE IF NOT EXISTS interviews (
+      participant_id INTEGER PRIMARY KEY REFERENCES participants(id) ON DELETE CASCADE,
+      questions TEXT NOT NULL,
+      position INTEGER NOT NULL CHECK (position BETWEEN 1 AND 6)
+    );
     CREATE TABLE IF NOT EXISTS ampert_choices (
       participant_id INTEGER PRIMARY KEY REFERENCES participants(id),
       choice TEXT NOT NULL CHECK(choice IN ('accept', 'decline'))

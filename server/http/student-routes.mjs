@@ -1,5 +1,5 @@
 export function mountStudentRoutes(api, context) {
-  const { profileByDistrict, registerStudent, cookieName, cookieOptions, maxAge, studentSession, sessionHash, advanceStudent, answerInvitation } = context;
+  const { profileByDistrict, registerStudent, cookieName, cookieOptions, maxAge, studentSession, sessionHash, advanceStudent, answerInvitation, progressInterview } = context;
 
   api.post('/register/student', (req, res) => {
     if (req.session?.participant_id != null) {
@@ -36,6 +36,15 @@ export function mountStudentRoutes(api, context) {
     const result = advanceStudent(session, req.body?.scene);
     if (result.error) return res.status(409).json(result);
     res.json(result);
+  });
+
+  api.post('/student/interview', (req, res) => {
+    const session = req.session;
+    if (!session) return res.status(401).json({ error: 'Session required.' });
+    if (session.participant_id === null) return res.status(403).json({ error: 'Student access required.' });
+    const updated = progressInterview(session, req.body?.position);
+    if (!updated) return res.status(409).json({ error: 'The interview has changed. Refresh to resume.' });
+    return res.json(updated);
   });
 
   api.post('/student/ampert/choice', (req, res) => {

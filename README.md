@@ -48,10 +48,10 @@ Use a URL HTTPS indicada pelo ngrok. Para a professora, acrescente `/professora`
 
 ## Criar ou retomar uma turma
 
-1. Abra `/professora` e entre com a senha configurada no servidor.
+1. Na tela inicial, selecione **Teacher access** ou abra `/professora` diretamente. Entre com a senha configurada no servidor.
 2. Digite o nome da turma, selecione **Criar turma** e compartilhe o **Código de inscrição da turma** que aparece no painel.
 3. Cada aluno abre `/` no próprio dispositivo ou em um perfil separado do navegador, seleciona **Register for the first time** e informa o código da turma, o nome e o distrito. **Save and join** salva o cadastro e abre o jogo.
-4. No painel, entregue a cada aluno o **Código individual** exibido ao lado de seu nome. Nos próximos acessos, o aluno usa esse código no campo **Access code**. Abas do mesmo perfil de navegador compartilham a sessão.
+4. No painel, entregue a cada aluno o **Código individual** exibido ao lado de seu nome. Nos próximos acessos, o aluno usa esse código no campo **Access code**. Para trocar de aluno no mesmo dispositivo, abra **Menu** e selecione **Sign out** para voltar à tela de login. Abas do mesmo perfil de navegador compartilham a sessão.
 5. No painel, revise primeiro os envios em **Aguardando revisão**. Depois do reinício, abra o painel e selecione **Retomar** ao lado do nome da turma. Os códigos, o progresso e o histórico vêm do mesmo banco SQLite.
 
 Para remover uma turma, abra-a no painel, selecione **Excluir turma** e confirme em **Excluir definitivamente**. A exclusão apaga os cadastros, respostas, progresso e códigos da turma e invalida as sessões dos seus alunos.

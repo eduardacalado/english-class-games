@@ -35,8 +35,8 @@ const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
 const profileByDistrict = new Map(profiles.map((profile) => [profile.district, profile]));
 const store = gameStore(db);
 const session = mountSessionRoutes(api, { store, password, secure: process.env.COOKIE_SECURE === 'true' });
-const progress = studentProgress({ baseAttributes, stations, profileById, findAmpertChoice: store.findAmpertChoice });
-const actions = studentActions({ store, classrooms, createSession: session.createSession, ...progress });
+const progress = studentProgress({ baseAttributes, stations, profileById, findAmpertChoice: store.findAmpertChoice, findInterview: store.findInterview });
+const actions = studentActions({ store, classrooms, profileById, createSession: session.createSession, ...progress });
 mountStudentRoutes(api, { ...progress, ...actions, ...session, profileByDistrict });
 mountStationRoutes(api, { ...progress, stations, profileById });
 mountAdminRoutes(api, {

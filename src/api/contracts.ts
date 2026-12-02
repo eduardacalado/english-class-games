@@ -2,10 +2,10 @@ import type { ProfileId } from '../content/profiles';
 import type { StationId } from '../content/station-content';
 
 export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
-  | 'ampert' | 'ampert-pause' | 'training-pause';
+  | 'ampert' | 'ampert-pause' | 'training-pause' | 'interview' | 'interview-complete';
 export type AmpertChoice = 'accept' | 'decline';
 export type StoryAction = { station: StationId; action: 'open' | 'leave' }
-  | { ampertChoice: AmpertChoice };
+  | { ampertChoice: AmpertChoice } | { interviewPosition: number };
 export type StudentSession = {
   role: 'student';
   name: string;
@@ -16,6 +16,7 @@ export type StudentSession = {
   camouflage: number;
   completedStations: StationId[];
   availableStation: StationId;
+  interview?: { position: number; question: string };
   ampertChoice?: AmpertChoice;
 };
 

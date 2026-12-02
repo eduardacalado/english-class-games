@@ -15,7 +15,7 @@ export function StationEncounter({ station, onBack, navigating }: {
     <h1 ref={title} tabIndex={-1}>{content.label}</h1>
     {state && <p>{content.reward === 'combat' ? 'Combat' : 'Camouflage'}: <strong>{state[content.reward]}</strong></p>}
     {!state && !offline && <p role="status">Loading…</p>}
-    {state?.status === 'encounter' && <div className={styles['story-split']}>
+    {state?.status === 'encounter' && <div className={styles['story-split'] + ' ' + styles['portrait-split']}>
       <div>
         <p>{content.introduction}</p>
         <Dialogue speaker={content.speaker}>{content.speech}</Dialogue>
@@ -47,7 +47,7 @@ export function StationEncounter({ station, onBack, navigating }: {
     </>}
     {busy && <p role="status">Saving your progress…</p>}
     {state?.status === 'waiting' && <p role="status">Waiting for your teacher to review your work.</p>}
-    {(state?.status === 'approved' || state?.status === 'escaped') && <div className={styles['story-split']}>
+    {(state?.status === 'approved' || state?.status === 'escaped') && <div className={styles['story-split'] + ' ' + styles['portrait-split']}>
       <div>
         <h2 ref={stepHeading} tabIndex={-1}>{state.status === 'approved' ? content.success : content.refusal}</h2>
         <p>{state.status === 'approved' ? '+1 in ' + content.reward : 'Your points stay the same.'}</p>

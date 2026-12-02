@@ -4,10 +4,16 @@ import { StudentStory } from '../../components/student/StudentStory';
 import { styles } from './style';
 
 export function StudentPage() {
-  const { session, loading, busy, error, student, studentOffline, registering, login, register, switchEntry, advance } = useSession('student');
+  const { session, loading, busy, error, student, studentOffline, registering, login, register, switchEntry, advance, logout } = useSession('student');
   if (loading) return <main><p role="status">Loading…</p></main>;
   return <main className={student ? styles['story-screen'] : undefined}>
     {session?.role === 'student' ? <>
+      <details className={styles['student-menu']}>
+        <summary>Menu</summary>
+        <aside aria-label="Student menu" className={styles['student-menu-panel']}>
+          <button type="button" disabled={busy} onClick={() => void logout()}>Sign out</button>
+        </aside>
+      </details>
       <StudentStory student={session} onAdvance={(destination) => advance(session, destination)} />
       {studentOffline && <p role="status">Connection interrupted. Showing your last saved progress.</p>}
     </> : registering ? <>
@@ -40,6 +46,7 @@ export function StudentPage() {
       </form>
       <div className={styles['story-actions']}>
         <button type="button" disabled={busy} onClick={switchEntry}>Register for the first time</button>
+        <a className={styles['teacher-access']} href="/professora">Teacher access</a>
       </div>
     </>}
     {error && <p role="alert">{error}</p>}

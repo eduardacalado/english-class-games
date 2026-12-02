@@ -10,7 +10,10 @@ import { styles } from './style';
 const banner = new URL('../../../assets/banner.webp', import.meta.url).href;
 const trainingRoom = new URL('../../../assets/training-room.webp', import.meta.url).href;
 
+const interviewBackground = new URL('../../../assets/interview-background.png', import.meta.url).href;
+const interviewer = new URL('../../../assets/ceaser-flickerman.png', import.meta.url).href;
 const ampert = new URL('../../../assets/ampert.webp', import.meta.url).href;
+const district9Tributes = new URL('../../../assets/district-9-tributes.png', import.meta.url).href;
 
 export function StudentStory({ student, onAdvance }: { student: StudentSession; onAdvance: (destination?: StoryAction) => Promise<void> }) {
   const { name, scene, profile, title, busy, station, completed, advance } = useStudentStory(student, onAdvance);
@@ -20,8 +23,11 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
     <Choices disabled={busy} options={[{ label, onChoose: () => void advance(destination) }]} />;
   const [swimming, strength, , speed] = profile.attributes;
   const heading = (text: string) => <h1 ref={title} tabIndex={-1}>{text}</h1>;
-  const usesTrainingBackground = scene === 'training-room' || isStation(scene);
-  return <section className={[styles.story, styles['story--' + scene], usesTrainingBackground && styles['story--training']].filter(Boolean).join(' ')} aria-label="Class story">
+  const showsAmpertReward = profile.district === 9 && student.ampertChoice === 'accept';
+  const usesTrainingBackground = scene === 'training-room' || isStation(scene) || scene === 'ampert' || scene === 'ampert-pause';
+  const isInterviewScene = scene === 'interview' || scene === 'interview-complete';
+  return <section className={[styles.story, styles['story--' + scene], (usesTrainingBackground || isInterviewScene) && styles['story--training'], scene === 'ampert-pause' && showsAmpertReward && styles['story--ampert-reward']].filter(Boolean).join(' ')} aria-label="Class story" data-scene={scene}>
+    {isInterviewScene && <img className={styles['training-background']} src={interviewBackground} alt="" />}
     {usesTrainingBackground && <img className={styles['training-background']} src={trainingRoom} alt="" />}
     {scene === 'intro' && <div className={styles['story-split']}>
       <div>
@@ -82,12 +88,29 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
     {scene === 'ampert-pause' && <>
       {heading('Ampert’s invitation')}
       <p>{student.ampertChoice === 'accept' ? 'You accepted Ampert’s invitation.' : 'You declined Ampert’s invitation.'}</p>
-      <p>Your choice is saved. The story will continue here.</p>
+      {showsAmpertReward && <div className={styles['ampert-reward']}>
+        <p>congratulations! all the tributes from your district gained secret sunflower shaped bombs, remember to keep it a secret!</p>
+        <div className={styles['ampert-reward-art']}>
+          <img src={district9Tributes} alt="Tributes from District 9" />
+        </div>
+      </div>}
+      {next('Start interview', { interviewPosition: 0 })}
     </>}
     {scene === 'training-pause' && <>
       {heading('A pause after training')}
       <p>You leave the training room and take a moment to rest.</p>
-      <p>Your progress is saved. The story will continue here.</p>
+      {next('Start interview', { interviewPosition: 0 })}
     </>}
+    {scene === 'interview' && student.interview && <div className={styles['story-split'] + ' ' + styles['portrait-split']}>
+      <div>
+        <p>Question {student.interview.position} of 5</p>
+        {heading(student.interview.question)}
+        <p>Answer aloud before continuing.</p>
+        {next(student.interview.position === 5 ? 'Finish interview' : 'Next',
+          { interviewPosition: student.interview.position })}
+      </div>
+      <img src={interviewer} alt="Ceaser Flickerman" />
+    </div>}
+    {scene === 'interview-complete' && heading('Interview complete')}
   </section>;
 }

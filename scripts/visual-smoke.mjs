@@ -50,7 +50,7 @@ function devtools(chrome) {
   });
 }
 
-test('as artes da jornada carregam e o fundo da sala e do formulário é pintado em celular e desktop', { timeout: 45_000 }, async (context) => {
+test('artes, recompensa de Ampert e navegação entre as entradas', { timeout: 45_000 }, async (context) => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-visual-'));
   const password = 'senha-de-teste-visual';
   const server = launch(context, process.execPath, ['server/index.mjs'], {
@@ -127,26 +127,27 @@ test('as artes da jornada carregam e o fundo da sala e do formulário é pintado
   });
   await viewport(320, 640, true);
   await page('Page.navigate', { url: address });
-  await checkImage('.story--intro img', 'banner');
+  await checkImage('[data-scene="intro"] img', 'banner');
   await click('Meet your district');
-  await checkImage('.story--district img', 'district-4');
+  await checkImage('[data-scene="district"] img', 'district-4');
   await click('View your tribute profile');
-  await checkImage('.story--profile img', 'district-4');
+  await checkImage('[data-scene="profile"] img', 'district-4');
   await click('Meet your mentor');
-  await checkImage('.story--mentor img', 'mags');
+  await checkImage('[data-scene="mentor"] img', 'mags');
   await click('Enter the training room');
 
   async function backgroundPixels(width, height) {
     await evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const sceneTop = await evaluate(() => document.querySelector('[data-scene]').getBoundingClientRect().top);
     const { data } = await page('Page.captureScreenshot', {
       format: 'png',
-      clip: { x: Math.floor(width * .75), y: 16, width: Math.floor(width * .2), height: Math.floor(height * .15), scale: 1 },
+      clip: { x: Math.floor(width * .75), y: Math.ceil(sceneTop) + 16, width: Math.floor(width * .2), height: Math.floor(height * .15), scale: 1 },
     });
     return createHash('sha256').update(data).digest('hex');
   }
   async function checkTrainingBackground(scene, width, height, mobile) {
     await viewport(width, height, mobile);
-    const selector = `.story--${scene} .training-background`;
+    const selector = `[data-scene="${scene}"] [class*="_training-background_"]`;
     await checkImage(selector, 'training-room');
     const size = await evaluate((selector) => {
       window.scrollTo(0, 0);
@@ -155,12 +156,12 @@ test('as artes da jornada carregam e o fundo da sala e do formulário é pintado
       const scene = image.parentElement.getBoundingClientRect();
       return { matchesScene: bounds.x === scene.x && bounds.y === scene.y &&
         bounds.width === scene.width && bounds.height === scene.height,
-        width: bounds.width, height: bounds.height, viewportWidth: document.documentElement.clientWidth,
+        width: bounds.width, height: bounds.height, top: bounds.top, viewportWidth: document.documentElement.clientWidth,
         fit: getComputedStyle(image).objectFit };
     }, selector);
     assert.equal(size.matchesScene, true, scene);
     assert.equal(size.width, size.viewportWidth, scene);
-    assert.ok(size.height >= height, scene);
+    assert.ok(size.top + size.height >= height, scene);
     assert.equal(size.fit, 'cover', scene);
     const painted = await backgroundPixels(width, height);
     await evaluate((selector) => { document.querySelector(selector).style.visibility = 'hidden'; }, selector);
@@ -173,13 +174,20 @@ test('as artes da jornada carregam e o fundo da sala e do formulário é pintado
   const sizes = [[320, 640, true], [1440, 900, false]];
   for (const size of sizes) await checkTrainingBackground('training-room', ...size);
   await click('Next');
-  await checkImage('.story--trident .story-split img', 'maritte-encounter');
+  await checkImage('[data-scene="trident"] [class*="_story-split_"] img', 'maritte-encounter');
+  for (const size of sizes) {
+    await viewport(...size);
+    const height = await evaluate(() => document.querySelector('[data-scene="trident"] [class*="_story-split_"] img')
+      .getBoundingClientRect().height);
+    assert.ok(height > (size[2] ? 160 : 336));
+  }
+  await viewport(...sizes[0]);
   await click('Train with her');
   const answers = ['Seven', 'Tuesday', 'Thursday', 'Wednesday', 'Saturday and Sunday', 'Thursday', 'Friday'];
-  await find(() => document.querySelectorAll('.station-form input').length === 7, 'Formulário do Tridente indisponível.');
+  await find(() => document.querySelectorAll('[class*="_station-form_"] input').length === 7, 'Formulário do Tridente indisponível.');
   for (const size of sizes) await checkTrainingBackground('trident', ...size);
   await evaluate((answers) => {
-    document.querySelectorAll('.station-form input').forEach((input, index) => { input.value = answers[index]; });
+    document.querySelectorAll('[class*="_station-form_"] input').forEach((input, index) => { input.value = answers[index]; });
   }, answers);
   await click('Submit answers');
   await find(() => document.body.innerText.includes('Waiting for your teacher'), 'O envio deve aguardar revisão.');
@@ -190,5 +198,134 @@ test('as artes da jornada carregam e o fundo da sala e do formulário é pintado
   const [attempt] = await pending.json();
   assert.deepEqual(attempt.answers, answers);
   await post(reviewPath + '/' + attempt.id, { action: 'written' }, 204, teacher);
-  await checkImage('.story--trident .story-split img', 'maritte-approved');
+  await checkImage('[data-scene="trident"] [class*="_story-split_"] img', 'maritte-approved');
+
+  const rewardImage = '[data-scene="ampert-pause"] img[alt="Tributes from District 9"]';
+  const rewardMessage = 'congratulations! all the tributes from your district gained secret sunflower shaped bombs, remember to keep it a secret!';
+  for (const choice of ['Accept', 'Decline']) {
+    const tribute = await post('/register/student', { joinCode, name: 'Tribute ' + choice, district: 9 }, 201);
+    const [name, value] = tribute.headers.get('set-cookie').split(';')[0].split('=');
+    await page('Network.setCookie', { name, value, url: address });
+    await viewport(...sizes[0]);
+    await page('Page.navigate', { url: address });
+    for (const label of ['Meet your district', 'View your tribute profile', 'Meet your mentor',
+      'Enter the training room', 'Next', 'Run away', 'Back to training room', 'Next']) {
+      await click(label);
+    }
+    if (choice === 'Accept') {
+      for (const size of sizes) await checkTrainingBackground('ampert', ...size);
+      await viewport(...sizes[0]);
+    }
+    await click(choice);
+    const checkChoice = async () => {
+      const confirmation = choice === 'Accept' ? 'You accepted' : 'You declined';
+      await find((text) => document.querySelector('[data-scene="ampert-pause"]')?.innerText.includes(text),
+        'A escolha deve aparecer na pausa.', confirmation);
+      assert.equal(await evaluate((text) => document.body.innerText.includes(text), rewardMessage), choice === 'Accept');
+      if (choice === 'Accept') {
+        await checkImage(rewardImage, 'district-9-tributes');
+        assert.ok(await evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth));
+      } else {
+        assert.equal(await evaluate((selector) => !!document.querySelector(selector), rewardImage), false);
+      }
+    };
+    await checkChoice();
+    if (choice === 'Accept') {
+      for (const size of sizes) {
+        await checkTrainingBackground('ampert-pause', ...size);
+        const layout = await evaluate((selector) => {
+          const image = document.querySelector(selector);
+          const row = image.parentElement.parentElement;
+          const message = row.querySelector('p');
+          const imageBounds = image.getBoundingClientRect();
+          const textBounds = message.getBoundingClientRect();
+          return {
+            widthRatio: imageBounds.width / row.clientWidth,
+            onRight: imageBounds.left >= textBounds.right,
+            below: imageBounds.top >= textBounds.bottom,
+            fontSize: parseFloat(getComputedStyle(message).fontSize),
+            documentFits: document.documentElement.scrollHeight === document.documentElement.clientHeight,
+            sceneFits: row.parentElement.scrollHeight === row.parentElement.clientHeight,
+            cropped: imageBounds.height < imageBounds.width * image.naturalHeight / image.naturalWidth,
+            objectFit: getComputedStyle(image).objectFit,
+          };
+        }, rewardImage);
+        assert.ok(layout.fontSize >= 22);
+        assert.ok(layout.documentFits);
+        assert.ok(layout.sceneFits);
+        assert.ok(layout.cropped);
+        assert.equal(layout.objectFit, 'cover');
+        if (size[2]) {
+          assert.ok(layout.below);
+          assert.equal(layout.widthRatio, 1);
+        } else {
+          assert.ok(layout.onRight);
+          assert.ok(layout.widthRatio >= .44 && layout.widthRatio < .5);
+        }
+      }
+      await viewport(...sizes[0]);
+    }
+    await page('Page.reload');
+    await checkChoice();
+  }
+
+  const dashboard = await fetch(address + '/api/admin/classes/' + classId, { headers: { Cookie: teacher } });
+  assert.equal(dashboard.status, 200);
+  const { participants } = await dashboard.json();
+  const code = participants.find(({ name }) => name === 'Tribute Decline').code;
+  await evaluate(() => document.querySelector('summary').focus());
+  await page('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await page('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await find(() => !!document.querySelector('[aria-label="Student menu"]')?.getClientRects().length,
+    'O menu lateral deve estar visível.');
+  await click('Sign out');
+  const loginVisible = () => find(() => !!document.querySelector('input[name="code"]'), 'A tela de login deve aparecer.');
+  await loginVisible();
+  await page('Page.reload');
+  await loginVisible();
+  await evaluate(() => {
+    const link = document.querySelector('a[href="/professora"]');
+    if (link?.textContent === 'Teacher access') link.click();
+  });
+  await find(() => location.pathname === '/professora' && !!document.querySelector('input[name="password"]'),
+    'Teacher access deve abrir o formulário de senha da professora.');
+  await evaluate(() => document.querySelector('nav a[href="/"]').click());
+  await loginVisible();
+  await evaluate((code) => { document.querySelector('input[name="code"]').value = code; }, code);
+  await click('Join');
+  await find(() => document.querySelector('[data-scene="ampert-pause"]')?.innerText.includes('You declined'),
+    'O código individual deve retomar o progresso salvo.');
+  await click('Start interview');
+  await checkImage('[data-scene="interview"] img[alt=""]', 'interview-background');
+  await checkImage('[data-scene="interview"] img[alt="Ceaser Flickerman"]', 'ceaser-flickerman');
+  for (const size of sizes) {
+    await viewport(...size);
+    const portrait = await evaluate(() => {
+      const image = document.querySelector('img[alt="Ceaser Flickerman"]');
+      return {
+        height: image.getBoundingClientRect().height,
+        fits: document.documentElement.scrollWidth === document.documentElement.clientWidth,
+      };
+    });
+    assert.ok(portrait.height > (size[2] ? 160 : 336));
+    assert.ok(portrait.fits);
+  }
+  const heading = () => evaluate(() => document.querySelector('[data-scene="interview"] h1')?.textContent);
+  const checkQuestion = (position) => find((step) => {
+    const scene = document.querySelector('[data-scene="interview"]');
+    return scene?.querySelectorAll('h1').length === 1 && scene.innerText.includes('Question ' + step + ' of 5');
+  }, 'A pergunta atual deve ser exibida.', position);
+  await checkQuestion(1);
+  const firstQuestion = await heading();
+  await page('Page.reload');
+  await checkQuestion(1);
+  assert.equal(await heading(), firstQuestion);
+  for (let position = 1; position <= 5; position++) {
+    await viewport(...sizes[position % sizes.length]);
+    await checkQuestion(position);
+    await click(position === 5 ? 'Finish interview' : 'Next');
+  }
+  await find(() => document.querySelector('[data-scene="interview-complete"] h1')?.textContent === 'Interview complete',
+    'A conclusão da entrevista deve ser exibida.');
+
 });
