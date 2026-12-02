@@ -1,0 +1,20 @@
+{
+  "dependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "better-sqlite3": "^11.10.0",
+    "express": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "name": "hunger-games-class",
+  "scripts": {
+    "dev": "node --env-file=.env server/index.mjs --dev",
+    "build": "tsc && vite build",
+    "start": "node --env-file=.env server/index.mjs",
+    "typecheck": "tsc",
+    "test": "node --test"
+  }
+}

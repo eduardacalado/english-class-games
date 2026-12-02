@@ -1,0 +1,65 @@
+:root {
+  font-family: Georgia, serif;
+  color: #faf4e7;
+  background: #181414;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(68rem, 100%); margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); }
+button, input { font: inherit; }
+button {
+  min-height: 2.75rem;
+  padding: .5rem .9rem;
+  border: 1px solid #d2a75e;
+  border-radius: .3rem;
+  color: #21150d;
+  background: #e9c587;
+  cursor: pointer;
+}
+button:disabled { opacity: .65; cursor: wait; }
+input { padding: .5rem; }
+a { color: #f0cb90; }
+nav { margin-block-start: 1rem; }
+
+.story {
+  position: relative;
+  overflow: hidden;
+  margin-block-end: 1rem;
+  padding: clamp(1.25rem, 5vw, 3.5rem);
+  border: 1px solid #705444;
+  border-radius: .5rem;
+  background: linear-gradient(140deg, #302526, #201b20);
+}
+.story--intro { background: linear-gradient(140deg, #492327, #221719); }
+.story h1 { margin: .3em 0; font-size: clamp(2.2rem, 7vw, 4.8rem); line-height: 1.05; }
+.story p { max-width: 42ch; line-height: 1.5; }
+.story-kicker { color: #efd098; letter-spacing: .08em; }
+.story-split { display: grid; grid-template-columns: 1fr minmax(7rem, 33%); gap: 1.5rem; align-items: center; }
+.story-split img { display: block; max-width: 100%; max-height: 21rem; margin-inline: auto; object-fit: contain; }
+.story-banner { width: min(100%, 11rem); }
+.district-industry { font-weight: bold; }
+.dialogue { margin: 1rem 0; padding: .75rem 1rem; border-inline-start: 3px solid #d2a75e; background: #231d21; }
+.dialogue figcaption { font-weight: bold; }
+.dialogue blockquote { margin: 0; }
+.story-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-block-start: 1.25rem; }
+.attributes { list-style: none; padding: 0; max-width: 32rem; }
+.attributes li { display: grid; grid-template-columns: minmax(7rem, 10rem) 1fr 2ch; gap: .5rem; align-items: center; margin-block: .75rem; }
+.attribute-track { background: #4c3b42; border-radius: 1rem; overflow: hidden; }
+.attribute-bar { display: block; height: .75rem; background: #e8be7c; }
+.story--training-room { background: #261e1c; min-height: 26rem; display: grid; align-items: end; }
+.room-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.room-content { position: relative; padding: 1rem; background: #191316eb; border-radius: .3rem; }
+.room-notice { min-height: 1.5em; margin-block-end: 0; }
+
+@media (max-width: 36rem) {
+  .story-split { grid-template-columns: 1fr; }
+  .story-split img { max-height: 10rem; }
+  .story-banner { display: none !important; }
+}
+
+.ordinal-form ol { padding-inline-start: 1.5rem; }
+.ordinal-form li { margin-block: .75rem; }
+.ordinal-form label { display: grid; gap: .35rem; }
+.ordinal-form input { width: min(100%, 20rem); }

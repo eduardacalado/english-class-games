@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { nextScene } from '../server/progression.mjs';
+
+test('a abertura avança por distrito, ficha e mentor antes da sala', () => {
+  const scenes = ['intro', 'district', 'profile', 'mentor', 'training-room'];
+  assert.deepEqual(scenes.slice(0, -1).map(nextScene), scenes.slice(1));
+});
+
+test('a sala e cenas desconhecidas não avançam pela introdução', () => {
+  for (const scene of ['training-room', 'sword', 'constructor', undefined]) {
+    assert.equal(nextScene(scene), undefined);
+  }
+});

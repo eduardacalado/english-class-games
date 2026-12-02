@@ -1,0 +1,69 @@
+import { randomBytes } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import Database from 'better-sqlite3';
+
+import { profiles } from './progression.mjs';
+
+export function openDatabase(path) {
+  mkdirSync(dirname(path), { recursive: true });
+  const db = new Database(path);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS classes (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS participants (
+      id INTEGER PRIMARY KEY,
+      class_id INTEGER NOT NULL REFERENCES classes(id),
+      name TEXT NOT NULL,
+      code TEXT NOT NULL UNIQUE,
+      scene TEXT NOT NULL DEFAULT 'intro'
+    );
+    CREATE TABLE IF NOT EXISTS sword_attempts (
+      id INTEGER PRIMARY KEY,
+      participant_id INTEGER NOT NULL REFERENCES participants(id),
+      status TEXT NOT NULL CHECK(status IN ('editing', 'waiting', 'returned', 'escaped', 'approved')),
+      answers TEXT NOT NULL DEFAULT '[]',
+      submission TEXT,
+      approval TEXT
+    );
+    CREATE INDEX IF NOT EXISTS sword_participant_attempt
+      ON sword_attempts (participant_id, id DESC);
+    CREATE UNIQUE INDEX IF NOT EXISTS sword_one_approval
+      ON sword_attempts (participant_id) WHERE status = 'approved';
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      participant_id INTEGER REFERENCES participants(id),
+      expires_at INTEGER NOT NULL
+    );
+  `);
+  return db;
+}
+
+export function classStore(db) {
+  const insert = db.prepare('INSERT INTO classes (name, created_at) VALUES (?, ?)');
+  const enroll = db.prepare('INSERT INTO participants (class_id, name, code) VALUES (?, ?, ?)');
+  const find = db.prepare('SELECT id, name FROM classes WHERE id = ?');
+  const students = db.prepare('SELECT id, name, code FROM participants WHERE class_id = ? ORDER BY id');
+
+  function get(id) {
+    const classroom = find.get(id);
+    return classroom && { ...classroom, participants: students.all(id) };
+  }
+
+  return {
+    get,
+    list: () => db.prepare('SELECT id, name FROM classes ORDER BY id DESC').all(),
+    create: db.transaction((name) => {
+      const id = Number(insert.run(name, Date.now()).lastInsertRowid);
+      for (const { name: participantName } of profiles) {
+        enroll.run(id, participantName, randomBytes(8).toString('hex').toUpperCase());
+      }
+      return get(id);
+    }),
+  };
+}
