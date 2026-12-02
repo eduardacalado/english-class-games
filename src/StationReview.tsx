@@ -1,12 +1,21 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import { ordinalItems } from './sword-content';
+import { stationContent, type StationId } from './station-content';
 
-type Review = { id: number; name: string; answers: string[]; submission: 'written' | 'oral' };
+type Review = {
+  id: number;
+  name: string;
+  answers: string[];
+  submission: 'written' | 'oral';
+  answerKey?: string[];
+  materialPending?: boolean;
+};
 type Action = 'written' | 'oral' | 'return';
 
-export function SwordReview({ classId }: { classId: number }) {
-  const endpoint = '/admin/classes/' + classId + '/sword';
+export function StationReview({ classId, station }: { classId: number; station: StationId }) {
+  const endpoint = '/admin/classes/' + classId + '/' + station;
+  const { items } = stationContent[station];
+  const labels = { axe: 'Machado', sword: 'Espada', trident: 'Tridente' };
   const [pending, setPending] = useState<Review[]>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,15 +54,16 @@ export function SwordReview({ classId }: { classId: number }) {
     }
   }
 
-  return <section aria-labelledby="sword-review-heading">
-    <h3 id="sword-review-heading">Revisão da Espada</h3>
+  return <section aria-labelledby={station + '-review-heading'}>
+    <h3 id={station + '-review-heading'}>Revisão · {labels[station]}</h3>
     {!pending && !loadError && <p role="status">Carregando envios…</p>}
     {pending?.length === 0 && <p>Nenhum envio aguardando revisão.</p>}
     {pending?.map((item) => <article key={item.id} className="story">
       <h4>{item.name}</h4>
+      {item.materialPending && <p>Material pendente. Revisão oral.</p>}
       {item.submission === 'oral' && <p>Solicitou revisão oral.</p>}
       {item.answers.length > 0 && <ol type="a">{item.answers.map((answer, index) =>
-        <li key={ordinalItems[index]}>{ordinalItems[index]} <strong>{answer}</strong></li>
+        <li key={items[index]}>{items[index]} <strong>{answer}</strong>{item.answerKey && <small> · Gabarito: {item.answerKey[index]}</small>}</li>
       )}</ol>}
       <div className="story-actions">
         {item.submission === 'written' && <button disabled={busy} onClick={() => void review(item.id, 'written')}>Aprovar por escrito</button>}

@@ -59,7 +59,7 @@ nav { margin-block-start: 1rem; }
   .story-banner { display: none !important; }
 }
 
-.ordinal-form ol { padding-inline-start: 1.5rem; }
-.ordinal-form li { margin-block: .75rem; }
-.ordinal-form label { display: grid; gap: .35rem; }
-.ordinal-form input { width: min(100%, 20rem); }
+.station-form ol { padding-inline-start: 1.5rem; }
+.station-form li { margin-block: .75rem; }
+.station-form label { display: grid; gap: .35rem; }
+.station-form input { width: min(100%, 20rem); }

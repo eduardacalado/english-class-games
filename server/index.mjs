@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import express from 'express';
 import { classStore, openDatabase } from './db.mjs';
 import { nextScene, profiles } from './progression.mjs';
-import { swordStore, validSwordSubmission } from './sword.mjs';
+import { isCompleted, stationRules, stationStore, validSubmission } from './stations.mjs';
 
 const baseAttributes = JSON.parse(readFileSync(new URL('../src/tribute-attributes.json', import.meta.url), 'utf8'));
 
@@ -13,7 +13,7 @@ if (!password) throw new Error('Defina TEACHER_PASSWORD no ambiente ou em .env.'
 
 const db = openDatabase(process.env.DATABASE_PATH || 'data/class.sqlite');
 const classrooms = classStore(db);
-const sword = swordStore(db);
+const stations = new Map(Object.entries(stationRules).map(([id, rule]) => [id, { id, ...rule, ...stationStore(db, id) }]));
 const app = express();
 app.disable('x-powered-by');
 
@@ -44,8 +44,15 @@ const findSession = db.prepare(`
 `);
 const advanceScene = db.prepare('UPDATE participants SET scene = ? WHERE id = ? AND scene = ?');
 const profileIds = new Map(profiles.map(({ name, id }) => [name, id]));
-function combatFor(session, swordState = sword.state(session.participant_id)) {
-  return baseAttributes[profileIds.get(session.name)][2] + Number(swordState.status === 'approved');
+function stationProgress(session) {
+  const attributes = baseAttributes[profileIds.get(session.name)];
+  const progress = { combat: attributes[2], camouflage: attributes[4], completedStations: [] };
+  for (const station of stations.values()) {
+    const { status } = station.state(session.participant_id);
+    if (status === 'approved') progress[station.reward] += 1;
+    if (isCompleted(status)) progress.completedStations.push(station.id);
+  }
+  return progress;
 }
 
 const insertSession = db.prepare('INSERT INTO sessions VALUES (?, ?, ?)');
@@ -101,7 +108,7 @@ function studentSession(session) {
     profileId: profileIds.get(session.name),
     classroom: session.class_name,
     scene: session.scene,
-    combat: combatFor(session),
+    ...stationProgress(session),
   };
 }
 
@@ -129,48 +136,50 @@ api.post('/student/advance', (req, res) => {
   res.json({ scene: next });
 });
 
-const swordApi = express.Router();
-swordApi.use((req, res, next) => {
+const stationApi = express.Router({ mergeParams: true });
+stationApi.use((req, res, next) => {
   if (!req.session) return res.status(401).json({ error: 'Session required.' });
   if (req.session.participant_id === null) {
     return res.status(403).json({ error: 'Student access required.' });
   }
+  req.station = stations.get(req.params.station);
+  if (!req.station) return res.status(404).json({ error: 'Station not found.' });
   next();
 });
-const swordConflict = (res) => res.status(409).json({ error: 'This action is no longer available. Refresh to resume.' });
-function sendSwordState(req, res) {
-  const state = sword.state(req.session.participant_id);
-  res.json({ ...state, combat: combatFor(req.session, state) });
+const stationConflict = (res) => res.status(409).json({ error: 'This action is no longer available. Refresh to resume.' });
+function sendStationState(req, res) {
+  const state = req.station.state(req.session.participant_id);
+  res.json({ ...state, ...stationProgress(req.session), materialPending: req.station.materialPending });
 }
-swordApi.post('/open', (req, res) => {
-  if (!sword.open(req.session.participant_id)) return swordConflict(res);
-  res.json(studentSession({ ...req.session, scene: 'sword' }));
+stationApi.post('/open', (req, res) => {
+  if (!req.station.open(req.session.participant_id)) return stationConflict(res);
+  res.json(studentSession({ ...req.session, scene: req.station.id }));
 });
-swordApi.post('/leave', (req, res) => {
-  if (!sword.leave(req.session.participant_id)) return swordConflict(res);
+stationApi.post('/leave', (req, res) => {
+  if (!req.station.leave(req.session.participant_id)) return stationConflict(res);
   res.json(studentSession({ ...req.session, scene: 'training-room' }));
 });
-swordApi.get('/', (req, res) => {
-  if (req.session.scene !== 'sword') return swordConflict(res);
-  sendSwordState(req, res);
+stationApi.get('/', (req, res) => {
+  if (req.session.scene !== req.station.id) return stationConflict(res);
+  sendStationState(req, res);
 });
-swordApi.post('/choice', (req, res) => {
+stationApi.post('/choice', (req, res) => {
   const choice = req.body?.choice;
   if (choice !== 'fight' && choice !== 'escape') return res.status(400).json({ error: 'Invalid choice.' });
-  if (!sword.choose(req.session.participant_id, choice)) return swordConflict(res);
-  sendSwordState(req, res);
+  if (!req.station.choose(req.session.participant_id, choice)) return stationConflict(res);
+  sendStationState(req, res);
 });
-swordApi.post('/submit', (req, res) => {
+stationApi.post('/submit', (req, res) => {
   const { attemptId, submission, answers } = req.body ?? {};
-  if (!Number.isSafeInteger(attemptId) || !validSwordSubmission(submission, answers)) {
+  if (!Number.isSafeInteger(attemptId) || !validSubmission(submission, answers, req.station.materialPending)) {
     return res.status(400).json({ error: 'Check your answers and try again.' });
   }
-  if (!sword.submit(req.session.participant_id, attemptId, submission, answers.map((answer) => answer.trim()))) {
-    return swordConflict(res);
+  if (!req.station.submit(req.session.participant_id, attemptId, submission, answers.map((answer) => answer.trim()))) {
+    return stationConflict(res);
   }
-  sendSwordState(req, res);
+  sendStationState(req, res);
 });
-api.use('/student/sword', swordApi);
+api.use('/student/:station', stationApi);
 
 const admin = express.Router();
 admin.use((req, res, next) => {
@@ -193,15 +202,21 @@ admin.post('/classes', (req, res) => {
   }
   res.status(201).json(classrooms.create(name));
 });
-admin.get('/classes/:id/sword', (req, res) => {
-  res.json(sword.waiting(req.params.id));
+admin.get('/classes/:id/:station', (req, res) => {
+  const station = stations.get(req.params.station);
+  if (!station) return res.status(404).json({ error: 'Estação não encontrada.' });
+  res.json(station.waiting(req.params.id).map((item) => ({
+    ...item, answerKey: station.answerKey, materialPending: station.materialPending,
+  })));
 });
-admin.post('/classes/:id/sword/:attemptId', (req, res) => {
+admin.post('/classes/:id/:station/:attemptId', (req, res) => {
   const action = req.body?.action;
   if (!['written', 'oral', 'return'].includes(action)) {
     return res.status(400).json({ error: 'Selecione uma ação de revisão válida.' });
   }
-  if (!sword.review(req.params.id, req.params.attemptId, action)) {
+  const station = stations.get(req.params.station);
+  if (!station) return res.status(404).json({ error: 'Estação não encontrada.' });
+  if (!station.review(req.params.id, req.params.attemptId, action)) {
     return res.status(409).json({ error: 'O envio já foi revisado ou esta ação não se aplica.' });
   }
   res.sendStatus(204);

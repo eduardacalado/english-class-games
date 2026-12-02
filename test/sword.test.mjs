@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { classStore, openDatabase } from '../server/db.mjs';
-import { swordStore, validSwordSubmission } from '../server/sword.mjs';
+import { stationStore, validSubmission as validSwordSubmission } from '../server/stations.mjs';
 
 const answers = ['first', 'second', 'third', 'twelfth', 'fifth', 'twenty-fifth', 'eighth'];
 
@@ -12,6 +15,8 @@ test('valida sete respostas escritas ou pedido oral sem respostas', () => {
   assert.equal(validSwordSubmission('written', ['a'.repeat(121), ...answers.slice(1)]), false);
   assert.equal(validSwordSubmission('oral', []), true);
   assert.equal(validSwordSubmission('oral', answers), false);
+  assert.equal(validSwordSubmission('written', answers, true), false);
+  assert.equal(validSwordSubmission('oral', [], true), true);
   assert.equal(validSwordSubmission('other', []), false);
 });
 
@@ -19,7 +24,7 @@ test('uma devolução conserva respostas e invalida a aprovação da tentativa a
   const db = openDatabase(':memory:');
   context.after(() => db.close());
   const { id: classId, participants: [{ id }] } = classStore(db).create('Teste');
-  const sword = swordStore(db);
+  const sword = stationStore(db, 'sword');
 
   assert.equal(sword.open(id), false);
   db.prepare("UPDATE participants SET scene = 'training-room' WHERE id = ?").run(id);
@@ -42,5 +47,41 @@ test('uma devolução conserva respostas e invalida a aprovação da tentativa a
   assert.equal(sword.leave(id), true);
   assert.equal(sword.open(id), true);
   assert.equal(sword.choose(id, 'escape'), false);
+  assert.equal(sword.state(id).status, 'approved');
+});
+
+test('preserva a aprovação da Espada quando migra uma turma anterior', (context) => {
+  const directory = mkdtempSync(join(tmpdir(), 'sword-migration-'));
+  let db;
+  context.after(() => {
+    db?.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const path = join(directory, 'class.sqlite');
+  db = openDatabase(path);
+  const { id: classId, participants: [{ id }] } = classStore(db).create('Turma anterior');
+  db.exec(`
+    DROP INDEX station_participant_attempt;
+    DROP INDEX station_one_approval;
+    ALTER TABLE station_attempts DROP COLUMN station;
+    ALTER TABLE station_attempts RENAME TO sword_attempts;
+    CREATE UNIQUE INDEX sword_one_approval ON sword_attempts (participant_id) WHERE status = 'approved';
+  `);
+  db.prepare("INSERT INTO sword_attempts VALUES (42, ?, 'approved', ?, 'written', 'written')")
+    .run(id, JSON.stringify(answers));
+  db.prepare("UPDATE participants SET scene = 'training-room' WHERE id = ?").run(id);
+  db.close();
+  db = undefined;
+
+  db = openDatabase(path);
+  const sword = stationStore(db, 'sword');
+  const axe = stationStore(db, 'axe');
+  assert.deepEqual(sword.state(id), { id: 42, status: 'approved', answers });
+  assert.equal(axe.open(id), true);
+  assert.equal(axe.choose(id, 'fight'), true);
+  const attempt = axe.state(id).id;
+  assert.equal(axe.submit(id, attempt, 'oral', []), true);
+  assert.equal(sword.review(classId, attempt, 'oral'), false);
+  assert.equal(axe.review(classId, attempt, 'oral'), true);
   assert.equal(sword.state(id).status, 'approved');
 });

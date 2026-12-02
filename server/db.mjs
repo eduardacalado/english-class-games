@@ -10,7 +10,15 @@ export function openDatabase(path) {
   const db = new Database(path);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
-  db.exec(`
+  db.transaction(() => {
+    const legacy = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sword_attempts'").get();
+    if (legacy) db.exec(`
+      ALTER TABLE sword_attempts RENAME TO station_attempts;
+      ALTER TABLE station_attempts ADD COLUMN station TEXT NOT NULL DEFAULT 'sword';
+      DROP INDEX IF EXISTS sword_participant_attempt;
+      DROP INDEX IF EXISTS sword_one_approval;
+    `);
+    db.exec(`
     CREATE TABLE IF NOT EXISTS classes (
       id INTEGER PRIMARY KEY,
       name TEXT NOT NULL,
@@ -23,24 +31,26 @@ export function openDatabase(path) {
       code TEXT NOT NULL UNIQUE,
       scene TEXT NOT NULL DEFAULT 'intro'
     );
-    CREATE TABLE IF NOT EXISTS sword_attempts (
+    CREATE TABLE IF NOT EXISTS station_attempts (
       id INTEGER PRIMARY KEY,
       participant_id INTEGER NOT NULL REFERENCES participants(id),
+      station TEXT NOT NULL DEFAULT 'sword',
       status TEXT NOT NULL CHECK(status IN ('editing', 'waiting', 'returned', 'escaped', 'approved')),
       answers TEXT NOT NULL DEFAULT '[]',
       submission TEXT,
       approval TEXT
     );
-    CREATE INDEX IF NOT EXISTS sword_participant_attempt
-      ON sword_attempts (participant_id, id DESC);
-    CREATE UNIQUE INDEX IF NOT EXISTS sword_one_approval
-      ON sword_attempts (participant_id) WHERE status = 'approved';
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY,
       participant_id INTEGER REFERENCES participants(id),
       expires_at INTEGER NOT NULL
     );
+    CREATE INDEX IF NOT EXISTS station_participant_attempt
+      ON station_attempts (participant_id, station, id DESC);
+    CREATE UNIQUE INDEX IF NOT EXISTS station_one_approval
+      ON station_attempts (participant_id, station) WHERE status = 'approved';
   `);
+  }).immediate();
   return db;
 }
 

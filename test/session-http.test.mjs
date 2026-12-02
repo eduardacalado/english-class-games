@@ -88,6 +88,7 @@ test('autentica clientes separados e preserva a turma e as sessões após reiní
   const expected = classroom.participants.map(({ name }, index) => ({
     role: 'student', name, classroom: 'Turma A', scene: 'intro',
     profileId: ['sthefanie', 'kethelem', 'wagner'][index], combat: [3, 2, 1][index],
+    camouflage: [1, 3, 2][index], completedStations: [],
   }));
   const sessions = () => Promise.all([first, second, third].map((student) => student('/session', 200)));
   assert.deepEqual(await sessions(), expected);
@@ -159,13 +160,13 @@ test('Espada: aprova Sthefanie, mantém Wagner em espera, preserva devolução e
   await sthefanie(review + '/' + second.id, 403, { action: 'written' });
   await teacher(review + '/' + first.id, 204, { action: 'written' });
   await teacher(review + '/' + first.id, 409, { action: 'written' });
-  assert.deepEqual(await sthefanie(station, 200), { id: first.id, status: 'approved', answers, combat: 4 });
-  assert.deepEqual(await wagner(station, 200), { id: second.id, status: 'waiting', answers, combat: 1 });
+  assert.deepEqual(await sthefanie(station, 200), { id: first.id, status: 'approved', answers, combat: 4, camouflage: 1, completedStations: ['sword'] });
+  assert.deepEqual(await wagner(station, 200), { id: second.id, status: 'waiting', answers, combat: 1, camouflage: 2, completedStations: [] });
   assert.equal((await sthefanie('/session', 200)).combat, 4);
   assert.equal((await wagner('/session', 200)).combat, 1);
 
   await teacher(review + '/' + second.id, 204, { action: 'return' });
-  assert.deepEqual(await wagner(station, 200), { id: second.id, status: 'returned', answers, combat: 1 });
+  assert.deepEqual(await wagner(station, 200), { id: second.id, status: 'returned', answers, combat: 1, camouflage: 2, completedStations: [] });
   const retry = await submit(wagner, second.id);
   assert.notEqual(retry.id, second.id);
   await teacher(review + '/' + second.id, 409, { action: 'written' });
@@ -181,4 +182,63 @@ test('Espada: aprova Sthefanie, mantém Wagner em espera, preserva devolução e
   await kethelem(station + '/open', 200, {});
   assert.equal((await sthefanie(station, 200)).combat, 4);
   assert.deepEqual(await kethelem(station, 200), escape);
+});
+
+test('Machado e Tridente: quatro resultados persistem com os bônus corretos', { timeout: 20_000 }, async (context) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hunger-games-stations-'));
+  let server;
+  context.after(async () => {
+    try {
+      await server?.stop();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+  server = await startServer(join(directory, 'class.sqlite'));
+  const teacher = client(() => server);
+  await teacher('/login/teacher', 204, { password: 'senha-apenas-para-o-teste' });
+  const { id, participants } = await teacher('/admin/classes', 201, { name: 'Treinamento' });
+  const [accepted, declined] = await Promise.all(participants.slice(0, 2).map(async ({ code }) => {
+    const student = client(() => server);
+    await student('/login/student', 204, { code });
+    for (const scene of ['intro', 'district', 'profile', 'mentor']) {
+      await student('/student/advance', 200, { scene });
+    }
+    return student;
+  }));
+  const axe = ['What', 'Which', 'What', 'Which', 'What', 'Which', 'What'];
+  const trident = ['Seven', 'Tuesday', 'Thursday', 'Wednesday', 'Saturday and Sunday', 'Thursday', 'Friday'];
+  const completed = [];
+  for (const [station, answers, combat, camouflage] of [['axe', axe, 4, 1], ['trident', trident, 4, 2]]) {
+    const endpoint = '/student/' + station;
+    const review = '/admin/classes/' + id + '/' + station;
+    await accepted(endpoint + '/open', 200, {});
+    await declined(endpoint + '/open', 200, {});
+    const { id: attemptId } = await accepted(endpoint + '/choice', 200, { choice: 'fight' });
+    const submission = await accepted(endpoint + '/submit', 200, { attemptId, submission: 'written', answers });
+    assert.equal(submission.answerKey, undefined);
+    await accepted(review, 403);
+    const [pending] = await teacher(review, 200);
+    assert.deepEqual(pending.answers, answers);
+    assert.deepEqual(pending.answerKey, station === 'trident' ? trident : undefined);
+    await teacher(review + '/' + attemptId, 204, { action: 'written' });
+    await teacher(review + '/' + attemptId, 409, { action: 'oral' });
+    await declined(endpoint + '/choice', 200, { choice: 'escape' });
+    completed.push(station);
+    for (const [student, status, expectedCombat, expectedCamouflage] of [
+      [accepted, 'approved', combat, camouflage],
+      [declined, 'escaped', 2, 3],
+    ]) {
+      const result = await student(endpoint, 200);
+      assert.equal(result.status, status);
+      assert.equal(result.combat, expectedCombat);
+      assert.equal(result.camouflage, expectedCamouflage);
+      const room = await student(endpoint + '/leave', 200, {});
+      assert.equal(room.scene, 'training-room');
+      assert.deepEqual(room.completedStations, completed);
+      await student(endpoint + '/open', 200, {});
+      assert.deepEqual(await student(endpoint, 200), result);
+      await student(endpoint + '/leave', 200, {});
+    }
+  }
 });

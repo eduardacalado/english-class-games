@@ -1,7 +1,8 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api } from './api';
-import { SwordReview } from './SwordReview';
+import { StationReview } from './StationReview';
+import { stationIds, type StationId } from './station-content';
 import { StudentStory, type Scene, type StudentSession } from './StudentStory';
 
 type Session =
@@ -74,7 +75,7 @@ function TeacherClasses() {
           <td>{student.name}</td><td><code>{student.code}</code></td>
         </tr>)}</tbody>
       </table>
-      <SwordReview key={current.id} classId={current.id} />
+      {stationIds.map((station) => <StationReview key={current.id + '-' + station} classId={current.id} station={station} />)}
     </section>}
   </>;
 }
@@ -110,11 +111,11 @@ function App() {
     }
   }
 
-  async function advance(student: StudentSession, destination?: 'open' | 'leave') {
+  async function advance(student: StudentSession, destination?: { station: StationId; action: 'open' | 'leave' }) {
     setError('');
     try {
       if (destination) {
-        const updated = await api<StudentSession>('/student/sword/' + destination, {});
+        const updated = await api<StudentSession>(`/student/${destination.station}/${destination.action}`, {});
         setSession((current) => current === student ? updated : current);
       } else {
         const { scene } = await api<{ scene: Scene }>('/student/advance', { scene: student.scene });
