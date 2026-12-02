@@ -64,6 +64,7 @@ test('preserva a aprovação da Espada quando migra uma turma anterior', (contex
     DROP INDEX station_participant_attempt;
     DROP INDEX station_one_approval;
     ALTER TABLE station_attempts DROP COLUMN station;
+    ALTER TABLE station_attempts DROP COLUMN reopened_at;
     ALTER TABLE station_attempts RENAME TO sword_attempts;
     CREATE UNIQUE INDEX sword_one_approval ON sword_attempts (participant_id) WHERE status = 'approved';
   `);
@@ -84,4 +85,33 @@ test('preserva a aprovação da Espada quando migra uma turma anterior', (contex
   assert.equal(sword.review(classId, attempt, 'oral'), false);
   assert.equal(axe.review(classId, attempt, 'oral'), true);
   assert.equal(sword.state(id).status, 'approved');
+});
+
+test('reabrir um resultado preserva respostas, invalida a aprovação antiga e libera outra tentativa', (context) => {
+  const db = openDatabase(':memory:');
+  context.after(() => db.close());
+  const { id: classId, participants: [{ id }] } = classStore(db).create('Reabertura');
+  const sword = stationStore(db, 'sword');
+  db.prepare("UPDATE participants SET scene = 'sword' WHERE id = ?").run(id);
+  assert.equal(sword.choose(id, 'fight'), true);
+  const original = sword.state(id).id;
+  assert.equal(sword.submit(id, original, 'written', answers), true);
+  assert.equal(sword.reopen(classId, original), false);
+  assert.equal(sword.review(classId, original, 'written'), true);
+  assert.equal(sword.reopen(classId + 1, original), false);
+  assert.equal(sword.reopen(classId, original), true);
+  assert.equal(sword.reopen(classId, original), false);
+  assert.deepEqual(sword.state(id), { status: 'encounter' });
+  const [saved] = sword.history(id);
+  assert.equal(saved.status, 'approved');
+  assert.equal(saved.approval, 'written');
+  assert.deepEqual(saved.answers, answers);
+  assert.ok(Number.isInteger(saved.reopenedAt));
+  assert.equal(sword.choose(id, 'fight'), true);
+  const retry = sword.state(id).id;
+  assert.notEqual(retry, original);
+  assert.equal(sword.submit(id, retry, 'oral', []), true);
+  assert.equal(sword.review(classId, original, 'oral'), false);
+  assert.equal(sword.review(classId, retry, 'oral'), true);
+  assert.deepEqual(sword.history(id).map(({ id, approval }) => [id, approval]), [[retry, 'oral'], [original, 'written']]);
 });

@@ -1,22 +1,20 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api } from './api';
-import { StationReview } from './StationReview';
-import { stationIds } from './station-content';
-import { StudentStory, type AmpertChoice, type Scene, type StoryAction, type StudentSession } from './StudentStory';
+import { ClassDashboard } from './ClassDashboard';
+import { StudentStory, type Scene, type StoryAction, type StudentSession } from './StudentStory';
 
 type Session =
   | { role: 'teacher' }
   | StudentSession;
 type Classroom = { id: number; name: string };
-type ClassDetails = Classroom & { participants: { id: number; name: string; code: string; ampertChoice: AmpertChoice | null }[] };
 
 const teacherPage = window.location.pathname === '/professora';
 document.documentElement.lang = teacherPage ? 'pt-BR' : 'en';
 
 function TeacherClasses() {
   const [classes, setClasses] = useState<Classroom[]>([]);
-  const [current, setCurrent] = useState<ClassDetails>();
+  const [current, setCurrent] = useState<Classroom>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -26,31 +24,13 @@ function TeacherClasses() {
     api<Classroom[]>('/admin/classes').then(setClasses).catch(report);
   }, []);
 
-  const classId = current?.id;
-  useEffect(() => {
-    if (classId === undefined) return;
-    let active = true;
-    const timer = window.setInterval(async () => {
-      try {
-        const classroom = await api<ClassDetails>('/admin/classes/' + classId);
-        if (active) setCurrent((selected) => selected?.id === classId ? classroom : selected);
-      } catch {
-        // Keep the last classroom data visible until the next update.
-      }
-    }, 3000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [classId]);
-
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     setError('');
     setBusy(true);
     try {
-      const classroom = await api<ClassDetails>('/admin/classes', { name: new FormData(form).get('name') });
+      const classroom = await api<Classroom>('/admin/classes', { name: new FormData(form).get('name') });
       setClasses((previous) => [{ id: classroom.id, name: classroom.name }, ...previous]);
       setCurrent(classroom);
       form.reset();
@@ -65,7 +45,7 @@ function TeacherClasses() {
     setError('');
     setBusy(true);
     try {
-      setCurrent(await api<ClassDetails>('/admin/classes/' + id));
+      setCurrent(await api<Classroom>('/admin/classes/' + id));
     } catch (error) {
       report(error);
     } finally {
@@ -85,17 +65,7 @@ function TeacherClasses() {
       </li>)}
     </ul>}
     {error && <p role="alert">{error}</p>}
-    {current && <section aria-labelledby="class-name">
-      <h2 id="class-name">{current.name}</h2>
-      <table>
-        <thead><tr><th>Participante</th><th>Código individual</th><th>Convite de Ampert</th></tr></thead>
-        <tbody>{current.participants.map((student) => <tr key={student.id}>
-          <td>{student.name}</td><td><code>{student.code}</code></td>
-          <td>{student.ampertChoice ? { accept: 'Aceitou', decline: 'Recusou' }[student.ampertChoice] : '—'}</td>
-        </tr>)}</tbody>
-      </table>
-      {stationIds.map((station) => <StationReview key={current.id + '-' + station} classId={current.id} station={station} />)}
-    </section>}
+    {current && <ClassDashboard key={current.id} classId={current.id} name={current.name} />}
   </>;
 }
 
@@ -106,6 +76,35 @@ function App() {
   const [error, setError] = useState('');
   const role = teacherPage ? 'teacher' : 'student';
   const field = teacherPage ? 'password' : 'code';
+  const studentRequest = useRef(0);
+  const studentBusy = useRef(false);
+  const student = session?.role === 'student' ? session : undefined;
+  const [studentOffline, setStudentOffline] = useState(false);
+  const scene = student?.scene;
+
+  useEffect(() => {
+    if (!scene || !['training-room', 'ampert', 'ampert-pause', 'training-pause'].includes(scene)) return;
+    let active = true;
+    let timer: number;
+    async function refresh() {
+      const request = studentRequest.current;
+      if (!studentBusy.current) {
+        try {
+          const updated = await api<StudentSession>('/session');
+          if (active && request === studentRequest.current && updated.role === 'student') {
+            setStudentOffline(false);
+            setSession((current) => current?.role === 'student' && JSON.stringify(current) !== JSON.stringify(updated)
+              ? updated : current);
+          }
+        } catch {
+          if (active && request === studentRequest.current) setStudentOffline(true);
+        }
+      }
+      if (active) timer = window.setTimeout(refresh, 1500);
+    }
+    timer = window.setTimeout(refresh, 1500);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [scene]);
 
   useEffect(() => {
     api<Session>('/session').then(setSession).catch(() => {}).finally(() => setLoading(false));
@@ -131,7 +130,10 @@ function App() {
   }
 
   async function advance(student: StudentSession, destination?: StoryAction) {
+    studentBusy.current = true;
+    studentRequest.current++;
     setError('');
+    setStudentOffline(false);
     try {
       if (destination && 'ampertChoice' in destination) {
         const updated = await api<StudentSession>('/student/ampert/choice', { choice: destination.ampertChoice });
@@ -145,10 +147,14 @@ function App() {
       }
     } catch (error) {
       report(error);
+    } finally {
+      studentBusy.current = false;
     }
   }
 
   async function logout() {
+    studentRequest.current++;
+    setStudentOffline(false);
     setError('');
     try {
       await api('/logout', {});
@@ -163,6 +169,7 @@ function App() {
     {session?.role === role ? <>
       {session.role === 'teacher' ? <TeacherClasses />
         : <StudentStory student={session} onAdvance={(destination) => advance(session, destination)} />}
+      {studentOffline && <p role="status">Connection interrupted. Showing your last saved progress.</p>}
       <button type="button" onClick={() => void logout()}>{teacherPage ? 'Sair' : 'Sign out'}</button>
     </> : <>
       <h1>{teacherPage ? 'Acesso da professora' : 'Join your class'}</h1>

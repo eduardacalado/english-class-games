@@ -48,7 +48,10 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const pending = stationIds.filter((station) => !student.completedStations.includes(station));
-  useEffect(() => { title.current?.focus(); }, [scene]);
+  useEffect(() => {
+    title.current?.focus();
+    if (scene !== 'training-room') setConfirming(false);
+  }, [scene]);
 
   async function advance(destination?: StoryAction) {
     setBusy(true);

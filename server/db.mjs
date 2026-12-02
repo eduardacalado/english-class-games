@@ -51,9 +51,17 @@ export function openDatabase(path) {
     );
     CREATE INDEX IF NOT EXISTS station_participant_attempt
       ON station_attempts (participant_id, station, id DESC);
-    CREATE UNIQUE INDEX IF NOT EXISTS station_one_approval
-      ON station_attempts (participant_id, station) WHERE status = 'approved';
   `);
+    if (!db.pragma('table_info(station_attempts)').some(({ name }) => name === 'reopened_at')) {
+      db.exec(`
+        ALTER TABLE station_attempts ADD COLUMN reopened_at INTEGER;
+        DROP INDEX IF EXISTS station_one_approval;
+      `);
+    }
+    db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS station_one_approval
+        ON station_attempts (participant_id, station) WHERE status = 'approved' AND reopened_at IS NULL;
+    `);
   }).immediate();
   return db;
 }
@@ -63,14 +71,16 @@ export function classStore(db) {
   const enroll = db.prepare('INSERT INTO participants (class_id, name, code) VALUES (?, ?, ?)');
   const find = db.prepare('SELECT id, name FROM classes WHERE id = ?');
   const students = db.prepare(`
-    SELECT p.id, p.name, p.code, a.choice AS ampertChoice
+    SELECT p.id, p.name, p.code, p.scene, a.choice AS ampertChoice
     FROM participants p LEFT JOIN ampert_choices a ON a.participant_id = p.id
     WHERE p.class_id = ? ORDER BY p.id
   `);
 
-  function get(id) {
+  function get(id, { includeScene = false } = {}) {
     const classroom = find.get(id);
-    return classroom && { ...classroom, participants: students.all(id) };
+    if (!classroom) return undefined;
+    const participants = students.all(id);
+    return { ...classroom, participants: includeScene ? participants : participants.map(({ scene, ...student }) => student) };
   }
 
   return {

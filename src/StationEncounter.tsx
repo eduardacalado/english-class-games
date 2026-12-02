@@ -18,27 +18,26 @@ export function StationEncounter({ station, onBack, navigating }: {
   const [state, setState] = useState<StationState>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [reload, setReload] = useState(0);
-  const status = state?.status;
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
-    if (status !== undefined && status !== 'waiting') return;
+    if (busy || navigating) return;
     let active = true;
     let timer: number;
     async function refresh() {
       try {
         const current = await api<StationState>(endpoint);
         if (!active) return;
-        setError('');
+        setOffline(false);
         setState(current);
-      } catch (error) {
-        if (active) setError(error instanceof Error ? error.message : 'Connection failed.');
+      } catch {
+        if (active) setOffline(true);
       }
-      if (active && status === 'waiting') timer = window.setTimeout(refresh, 1500);
+      if (active) timer = window.setTimeout(refresh, 1500);
     }
     void refresh();
     return () => { active = false; window.clearTimeout(timer); };
-  }, [endpoint, status, reload]);
+  }, [endpoint, busy, navigating]);
 
   async function update(path: string, body: object) {
     setBusy(true);
@@ -62,7 +61,7 @@ export function StationEncounter({ station, onBack, navigating }: {
   return <>
     <h1>{content.label}</h1>
     {state && <p>{content.reward === 'combat' ? 'Combat' : 'Camouflage'}: <strong>{state[content.reward]}</strong></p>}
-    {!state && !error && <p role="status">Loading…</p>}
+    {!state && !offline && <p role="status">Loading…</p>}
     {state?.status === 'encounter' && <div className="story-split">
       <div>
         <p>{content.introduction}</p>
@@ -102,9 +101,7 @@ export function StationEncounter({ station, onBack, navigating }: {
       </div>
       <img src={portraits[state.status]} alt="" />
     </div>}
-    {error && <>
-      <p role="alert">{error}</p>
-      {!state && <button type="button" onClick={() => { setError(''); setReload((value) => value + 1); }}>Try again</button>}
-    </>}
+    {offline && <p role="status">{state ? 'Connection interrupted. Showing your last saved progress.' : 'Connection interrupted. Trying to load the station.'}</p>}
+    {error && <p role="alert">{error}</p>}
   </>;
 }

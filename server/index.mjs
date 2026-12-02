@@ -134,7 +134,9 @@ api.post('/student/advance', (req, res) => {
     return res.status(403).json({ error: 'Student access required.' });
   }
   const leavingTraining = session.scene === 'training-room';
-  const next = leavingTraining ? trainingExitScene(profileIds.get(session.name)) : nextScene(session.scene);
+  const next = leavingTraining
+    ? (findAmpertChoice.get(session.participant_id) ? 'ampert-pause' : trainingExitScene(profileIds.get(session.name)))
+    : nextScene(session.scene);
   if (req.body?.scene !== session.scene || !next) {
     return res.status(409).json({ error: 'This scene cannot be advanced. Refresh to resume.' });
   }
@@ -230,6 +232,33 @@ admin.post('/classes', (req, res) => {
   }
   res.status(201).json(classrooms.create(name));
 });
+const classroomDashboard = db.transaction((id) => {
+  const classroom = classrooms.get(id, { includeScene: true });
+  if (!classroom) return undefined;
+  return {
+    ...classroom,
+    participants: classroom.participants.map((participant) => {
+      const { combat, camouflage } = stationProgress({ name: participant.name, participant_id: participant.id });
+      const attributes = [...baseAttributes[profileIds.get(participant.name)]];
+      attributes[2] = combat;
+      attributes[4] = camouflage;
+      const encounters = [...stations.values()].map((station) => ({
+        station: station.id,
+        ...station.state(participant.id),
+        history: station.history(participant.id),
+      }));
+      return { ...participant, attributes, encounters };
+    }),
+    pending: [...stations.values()].flatMap((station) => station.waiting(id).map((item) => ({
+      ...item, station: station.id, answerKey: station.answerKey, materialPending: station.materialPending,
+    }))).sort((first, second) => first.id - second.id),
+  };
+});
+admin.get('/classes/:id/dashboard', (req, res) => {
+  const dashboard = classroomDashboard(req.params.id);
+  if (!dashboard) return res.status(404).json({ error: 'Turma não encontrada.' });
+  res.json(dashboard);
+});
 admin.get('/classes/:id/:station', (req, res) => {
   const station = stations.get(req.params.station);
   if (!station) return res.status(404).json({ error: 'Estação não encontrada.' });
@@ -239,12 +268,16 @@ admin.get('/classes/:id/:station', (req, res) => {
 });
 admin.post('/classes/:id/:station/:attemptId', (req, res) => {
   const action = req.body?.action;
-  if (!['written', 'oral', 'return'].includes(action)) {
+  if (!['written', 'oral', 'return', 'reopen'].includes(action)) {
     return res.status(400).json({ error: 'Selecione uma ação de revisão válida.' });
   }
   const station = stations.get(req.params.station);
   if (!station) return res.status(404).json({ error: 'Estação não encontrada.' });
-  if (!station.review(req.params.id, req.params.attemptId, action)) {
+  const attemptId = Number(req.params.attemptId);
+  const changed = Number.isSafeInteger(attemptId) && attemptId > 0 && (action === 'reopen'
+    ? station.reopen(req.params.id, attemptId)
+    : station.review(req.params.id, attemptId, action));
+  if (!changed) {
     return res.status(409).json({ error: 'O envio já foi revisado ou esta ação não se aplica.' });
   }
   res.sendStatus(204);

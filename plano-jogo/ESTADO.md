@@ -1,9 +1,9 @@
 # Retomada do projeto
 
-Retomar em: etapas/07-painel.md
-Estado: saída da sala e convite de Ampert concluídos.
-Última evidência: 13 testes e build passaram. HTTP e Chrome confirmaram as saídas dos três perfis e a persistência das escolhas.
-Próxima ação concreta: abrir etapas/07-painel.md e ampliar o painel atual com cena, atributos, pendências e histórico dos três alunos.
+Retomar em: etapas/08-artes-mobile.md
+Estado: painel e correções concluídos.
+Última evidência: 15 testes e build passaram. HTTP e Chrome confirmaram reabertura, reaproveitamento do bônus, histórico e retomada.
+Próxima ação concreta: abrir etapas/08-artes-mobile.md e inspecionar o fluxo do aluno em viewport móvel estreita antes da limpeza dos assets substituídos.
 
 | Etapa | Estado |
 |---|---|
@@ -13,16 +13,16 @@ Próxima ação concreta: abrir etapas/07-painel.md e ampliar o painel atual com
 | 04 Espada de ponta a ponta | Concluída |
 | 05 Machado e tridente | Concluída |
 | 06 Ampert e saída | Concluída |
-| 07 Painel e correções | Pendente |
+| 07 Painel e correções | Concluída |
 | 08 Artes e mobile | Pendente |
 | 09 Entrega de aula | Pendente |
 
 ## Checkpoint da última sessão
 
-- `server/progression.mjs`, `server/index.mjs` e `server/db.mjs` validam a saída pelo perfil da sessão e salvam a escolha de Ampert junto com a transição para a pausa. O banco cria a tabela de escolhas preservando participantes e tentativas existentes.
-- `src/StudentStory.tsx`, `src/main.tsx`, `src/story.css` e `src/art/ampert.webp` implementam a confirmação de pendências, o convite, as pausas e a atualização da escolha no painel da professora.
-- `referencias/INVENTARIO.md` registra a pendência editorial das páginas 30–31. O formulário aguarda a autora definir a associação das variantes com as escolhas do convite.
-- `test/progression.test.mjs` e `test/session-http.test.mjs` cobrem o encaminhamento por perfil, a confirmação exigida com pendências, a saída direta com três estações concluídas, as permissões e a persistência após reinício. O aceite HTTP confirmou Kethelem com Accept, Wagner com Decline e Sthefanie na pausa. Os atributos permaneceram iguais e as pausas não permitiram retornar à Espada.
-- `npm test` passou (13/13), `npm run build` passou e `git diff --check` passou.
-- Chrome headless com sessões distintas confirmou a lista das três pendências, Cancel mantendo Kethelem na sala, a arte do convite, Next direto para Wagner com as três estações marcadas Completed, as pausas após recarga e Aceitou/Recusou no painel aberto.
-- A etapa 07 começa em `etapas/07-painel.md`. A tabela da turma já mostra as escolhas de Ampert e atualiza os dados periodicamente.
+- `server/db.mjs` acrescenta e migra o registro de reabertura da tentativa e restringe o índice de aprovação à recompensa vigente. `server/stations.mjs` reabre resultados da turma correta sem apagar a tentativa, respostas ou aprovação histórica. `server/index.mjs` entrega o painel consolidado à professora e valida a revisão pelo ID da tentativa.
+- `src/ClassDashboard.tsx`, `src/StationReview.tsx` e `src/main.tsx` apresentam primeiro os envios aguardando revisão e depois cena, escolhas, atributos, pendências e histórico dos três alunos. O painel mantém a última atualização visível durante quedas temporárias.
+- `src/StationEncounter.tsx`, `src/StudentStory.tsx` e `src/main.tsx` sincronizam a estação, a sala e as pausas. Quando a professora reabre uma estação após a saída, o aluno volta à sala. Se já respondeu a Ampert, a próxima saída recupera a pausa com a escolha salva.
+- `test/sword.test.mjs` e `test/session-http.test.mjs` cobrem migração, reabertura, histórico, permissões, aprovação antiga rejeitada e retomada após reiniciar.
+- `npm test` passou (15/15), `npm run build` passou e `git diff --check` passou. O aceite HTTP confirmou Combate 4 → 3 → 4, rejeição da aprovação anterior enquanto a nova tentativa aguardava revisão, consistência entre sessões da professora e persistência após reiniciar.
+- Chrome headless confirmou devolução, novo envio oral, aprovação, reabertura da Espada no aluno sem recarga, atualização em duas abas do painel, exibição dos últimos dados no painel e no aluno durante uma interrupção e retomada da turma após reiniciar.
+- O formulário de possessivos das pp. 30–31 continua aguardando a definição editorial registrada no inventário.

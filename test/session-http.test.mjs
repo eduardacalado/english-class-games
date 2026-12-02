@@ -314,3 +314,77 @@ test('saída: confirma pendências, preserva pausas e registra escolhas individu
   server = await startServer(database);
   await verifySaved();
 });
+
+test('painel acompanha, reabre e reaprove uma estação, com histórico após reinício', { timeout: 20_000 }, async (context) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hunger-games-dashboard-'));
+  const database = join(directory, 'class.sqlite');
+  let server;
+  context.after(async () => {
+    try {
+      await server?.stop();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+  server = await startServer(database);
+  const first = client(() => server);
+  const second = client(() => server);
+  const student = client(() => server);
+  const anonymous = client(() => server);
+  for (const teacher of [first, second]) {
+    await teacher('/login/teacher', 204, { password: 'senha-apenas-para-o-teste' });
+  }
+  const { id, participants } = await first('/admin/classes', 201, { name: 'Painel' });
+  const other = await first('/admin/classes', 201, { name: 'Outra turma' });
+  const path = '/admin/classes/' + id;
+  const dashboard = path + '/dashboard';
+  const sword = '/student/sword';
+  const review = (attempt) => path + '/sword/' + attempt;
+  await anonymous(dashboard, 401);
+  await student('/login/student', 204, { code: participants[0].code });
+  await student(dashboard, 403);
+  for (const scene of ['intro', 'district', 'profile', 'mentor']) {
+    await student('/student/advance', 200, { scene });
+  }
+  await student(sword + '/open', 200, {});
+  const attempt = (await student(sword + '/choice', 200, { choice: 'fight' })).id;
+  await student(sword + '/submit', 200, { attemptId: attempt, submission: 'oral', answers: [] });
+  assert.deepEqual((await first(dashboard, 200)).pending.map(({ id }) => id), [attempt]);
+  await first(review(attempt), 204, { action: 'oral' });
+  assert.equal((await student('/session', 200)).combat, 4);
+  await student(sword + '/leave', 200, {});
+  await student('/student/advance', 200, { scene: 'training-room', confirmPending: true });
+  assert.equal((await student('/session', 200)).scene, 'training-pause');
+  await first('/admin/classes/' + other.id + '/sword/' + attempt, 409, { action: 'reopen' });
+  await student(review(attempt), 403, { action: 'reopen' });
+  await second(review(attempt), 204, { action: 'reopen' });
+  await first(review(attempt), 409, { action: 'reopen' });
+  const reopened = await student('/session', 200);
+  assert.equal(reopened.scene, 'training-room');
+  assert.equal(reopened.combat, 3);
+  assert.deepEqual(reopened.completedStations, []);
+  const snapshot = await first(dashboard, 200);
+  assert.deepEqual(await second(dashboard, 200), snapshot);
+  const encounter = snapshot.participants[0].encounters.find(({ station }) => station === 'sword');
+  assert.equal(encounter.status, 'encounter');
+  assert.equal(encounter.history[0].status, 'approved');
+  assert.ok(encounter.history[0].reopenedAt);
+  assert.equal(snapshot.participants[0].attributes[2], 3);
+  await student(sword + '/open', 200, {});
+  const retry = (await student(sword + '/choice', 200, { choice: 'fight' })).id;
+  assert.notEqual(retry, attempt);
+  await student(sword + '/submit', 200, { attemptId: retry, submission: 'oral', answers: [] });
+  await second(review(attempt), 409, { action: 'oral' });
+  assert.equal((await student(sword, 200)).status, 'waiting');
+  await first(review(retry), 204, { action: 'oral' });
+  assert.equal((await student(sword, 200)).combat, 4);
+  const final = await first(dashboard, 200);
+  assert.deepEqual(await second(dashboard, 200), final);
+  assert.equal(final.participants[0].encounters.find(({ station }) => station === 'sword').history.length, 2);
+
+  await server.stop();
+  server = await startServer(database);
+  assert.deepEqual(await first(dashboard, 200), final);
+  assert.deepEqual(await second(dashboard, 200), final);
+  assert.equal((await student('/session', 200)).combat, 4);
+});
