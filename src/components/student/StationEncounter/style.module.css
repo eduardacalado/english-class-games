@@ -1,0 +1,4 @@
+.station-form ol { padding-inline-start: 1.5rem; }
+.station-form li { margin-block: .75rem; }
+.station-form label { display: grid; gap: .35rem; }
+.station-form input { width: min(100%, 20rem); }

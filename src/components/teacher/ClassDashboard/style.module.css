@@ -1,0 +1,8 @@
+@media (min-width: 64rem) {
+  .class-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: clamp(1rem, 3vw, 3rem);
+    align-items: start;
+  }
+}

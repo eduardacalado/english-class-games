@@ -1,0 +1,3 @@
+.dialogue { margin: 1rem 0; padding: .75rem 1rem; border-inline-start: 3px solid #d2a75e; background: #231d21; }
+.dialogue figcaption { font-weight: bold; }
+.dialogue blockquote { margin: 0; }

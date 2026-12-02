@@ -60,7 +60,7 @@ Para remover uma turma, abra-a no painel, selecione **Excluir turma** e confirme
 
 Com `.env` configurado, `npm run dev` inicia o Express com Vite para desenvolvimento. Execute `npm test` para os testes, `npm run typecheck` para o TypeScript e `npm run build` antes de usar o modo de aula.
 
-Por exemplo, quando houver roteiro para continuar a pausa do Distrito 4, acrescente `['training-pause', 'after-training']` ao mapa `nextScenes` de `server/progression.mjs`. O endpoint `POST /api/student/advance` já confere a cena salva na sessão e persiste a transição. Em `src/StudentStory.tsx`, adicione `'after-training'` ao tipo `Scene`, renderize a nova cena em inglês e use `next('Continue')` na pausa do Distrito 4. Em `src/ClassDashboard.tsx`, adicione o rótulo em português ao mapa `sceneLabels`. Atualize os testes de progressão e HTTP para cobrir o avanço e a retomada da nova cena após recarga.
+Por exemplo, quando houver roteiro para continuar a pausa do Distrito 4, acrescente `['training-pause', 'after-training']` ao mapa `nextScenes` de `server/domain/progression.mjs`. O endpoint `POST /api/student/advance` já confere a cena salva na sessão e persiste a transição. Em `src/components/student/StudentStory/index.tsx`, adicione `'after-training'` ao tipo `Scene` em `src/api/contracts.ts`, renderize a nova cena em inglês e use `next('Continue')` na pausa do Distrito 4. Em `src/components/teacher/ClassDashboard/index.tsx`, adicione o rótulo em português ao mapa `sceneLabels`. Atualize os testes de progressão e HTTP para cobrir o avanço e a retomada da nova cena após recarga.
 
 ## Teste das imagens no navegador
 

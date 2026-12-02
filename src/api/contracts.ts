@@ -1,0 +1,63 @@
+import type { ProfileId } from '../content/profiles';
+import type { StationId } from '../content/station-content';
+
+export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
+  | 'ampert' | 'ampert-pause' | 'training-pause';
+export type AmpertChoice = 'accept' | 'decline';
+export type StoryAction = { station: StationId; action: 'open' | 'leave' }
+  | { ampertChoice: AmpertChoice };
+export type StudentSession = {
+  role: 'student';
+  name: string;
+  classroom: string;
+  profileId: ProfileId;
+  scene: Scene;
+  combat: number;
+  camouflage: number;
+  completedStations: StationId[];
+  availableStation: StationId;
+  ampertChoice?: AmpertChoice;
+};
+
+export type Review = {
+  id: number;
+  name: string;
+  station: StationId;
+  answers: string[];
+  submission: 'written' | 'oral';
+  answerKey?: string[];
+  materialPending?: boolean;
+};
+export type ReviewAction = 'written' | 'oral' | 'return' | 'reopen';
+
+export type Session = { role: 'teacher' } | StudentSession;
+export type Classroom = { id: number; name: string };
+export type Submission = 'written' | 'oral';
+export type StationState = { combat: number; camouflage: number; materialPending?: boolean } & (
+  { status: 'encounter' } |
+  { id: number; answers: string[]; status: 'editing' | 'waiting' | 'returned' | 'escaped' | 'approved' }
+);
+export type Status = 'encounter' | 'editing' | 'waiting' | 'returned' | 'escaped' | 'approved';
+type Attempt = {
+  id: number;
+  status: Exclude<Status, 'encounter'>;
+  answers: string[];
+  submission: 'written' | 'oral' | null;
+  approval: 'written' | 'oral' | '' | null;
+  reopenedAt: number | null;
+};
+type Encounter = { station: StationId; available: boolean; status: Status; id?: number; history: Attempt[] };
+export type Dashboard = {
+  joinCode: string;
+  pending: Review[];
+  participants: {
+    id: number;
+    name: string;
+    code: string;
+    district: number;
+    scene: Scene;
+    ampertChoice: AmpertChoice | null;
+    attributes: number[];
+    encounters: Encounter[];
+  }[];
+};

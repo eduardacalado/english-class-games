@@ -68,6 +68,13 @@ Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, co
 - No Chrome, verifiquei entrada, cadastro, abertura, distrito, ficha, mentor, sala, encontro, exercício, resultado, pausas e painel em larguras de celular e desktop, com viewports de 320 × 640, 640 × 320 e 1440 × 900. Não houve rolagem horizontal. O ensaio concluiu os fluxos dos três distritos e a retomada após reinício. `npm run build` e `git diff --check` passaram.
 - Os 22 testes passaram em cópia temporária. No checkout, o teste do índice segue apontando o PNG local `referencias/assets/tributos-distrito-9.png`, preservado sem alterações. O próximo aceite de ambiente continua sendo celular físico via túnel HTTPS.
 
+## Refatoração estrutural
+
+- `src/pages/`, `src/components/`, `src/api/`, `src/content/`, `src/assets/` e `shared/` organizam as entradas, a apresentação, os hooks, os contratos e os dados compartilhados. `server/index.mjs` monta as rotas extraídas, os serviços de aplicação e os adaptadores SQLite. `tests/` reúne as suítes e inclui um teste unitário para a saída da sala e a transição concorrente. `README.md` e `AGENTS.md` descrevem os caminhos e as convenções atuais.
+- Na linha de base, os 22 testes passaram no checkout. Após a refatoração, `npm test` passou com 23 testes, `npm run build` passou e `git diff --check` passou. Os testes HTTP cobriram os três distritos, revisão, bônus e retomada após reinício.
+- Em ensaio com `npm start` e SQLite temporário, o Chrome renderizou as entradas em 320 × 640, 640 × 320 e 1440 × 900. As artes, o build e a API responderam na mesma origem. Configuração privada, banco e código-fonte retornaram 404.
+- O aceite completo no Chrome usou quatro sessões isoladas e conferiu responsividade, três perfis, devolução e reenvio de sete respostas, aprovação escrita, aprovação oral, fuga sem bônus, três saídas e retomada após reinício. A próxima ação da etapa 09 é a verificação em celular físico por HTTPS.
+
 ## Fundo da sala e regressão visual
 
 - `src/StudentStory.tsx` renderiza a imagem da sala como uma camada própria. `src/story.css` estende a arte a toda a cena e reduz a opacidade do degradê aplicado sobre ela para ficar visível atrás do texto. A ausência da imagem relatada no dispositivo não foi reproduzida no Chrome local com a versão anterior.
