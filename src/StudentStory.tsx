@@ -45,6 +45,7 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
   const { name, profileId, scene } = student;
   const profile = profiles[profileId];
   const title = useRef<HTMLHeadingElement>(null);
+  const confirmationTitle = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const pending = stationIds.filter((station) => !student.completedStations.includes(station));
@@ -52,6 +53,10 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
     title.current?.focus();
     if (scene !== 'training-room') setConfirming(false);
   }, [scene]);
+
+  useEffect(() => {
+    if (confirming) confirmationTitle.current?.focus();
+  }, [confirming]);
 
   async function advance(destination?: StoryAction) {
     setBusy(true);
@@ -86,12 +91,15 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
       </div>
       <img className="district-crest" src={profile.crest} alt="" />
     </div>}
-    {scene === 'profile' && <>
-      <p className="story-kicker">District {profile.district} · Tribute profile</p>
-      {heading(name)}
-      <AttributeChart values={profile.attributes} />
-      {next('Meet your mentor')}
-    </>}
+    {scene === 'profile' && <div className="story-split">
+      <div>
+        <p className="story-kicker">District {profile.district} · Tribute profile</p>
+        {heading(name)}
+        <AttributeChart values={profile.attributes} />
+        {next('Meet your mentor')}
+      </div>
+      <img className="district-crest" src={profile.crest} alt="" />
+    </div>}
     {scene === 'mentor' && <div className="story-split">
       <div>
         <p className="story-kicker">Mentor · District {profile.mentor.district}</p>
@@ -111,10 +119,13 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
         <p>Camouflage: <strong>{student.camouflage}</strong></p>
         <p>Choose a training station.</p>
         {confirming ? <section aria-labelledby="pending-stations">
-          <h2 id="pending-stations">Leave with unfinished stations?</h2>
+          <h2 id="pending-stations" ref={confirmationTitle} tabIndex={-1}>Leave with unfinished stations?</h2>
           <ul>{pending.map((station) => <li key={station}>{stationContent[station].label}</li>)}</ul>
           <Choices disabled={busy} options={[
-            { label: 'Cancel', onChoose: () => setConfirming(false) },
+            { label: 'Cancel', onChoose: () => {
+              setConfirming(false);
+              title.current?.focus();
+            } },
             { label: 'Leave training', onChoose: () => void advance({ confirmPending: true }) },
           ]} />
         </section> : <Choices disabled={busy} options={[

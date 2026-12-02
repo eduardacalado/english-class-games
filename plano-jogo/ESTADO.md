@@ -1,9 +1,9 @@
 # Retomada do projeto
 
-Retomar em: etapas/08-artes-mobile.md
-Estado: painel e correções concluídos.
-Última evidência: 15 testes e build passaram. HTTP e Chrome confirmaram reabertura, reaproveitamento do bônus, histórico e retomada.
-Próxima ação concreta: abrir etapas/08-artes-mobile.md e inspecionar o fluxo do aluno em viewport móvel estreita antes da limpeza dos assets substituídos.
+Retomar em: etapas/09-entrega.md
+Estado: artes e jogabilidade móvel verificadas.
+Última evidência: 17 testes e build passaram. Chrome confirmou o fluxo em viewport móvel e a correção no painel de notebook.
+Próxima ação concreta: abrir etapas/09-entrega.md e preparar o ensaio de aula com uma turma de teste e três acessos individuais.
 
 | Etapa | Estado |
 |---|---|
@@ -14,15 +14,15 @@ Próxima ação concreta: abrir etapas/08-artes-mobile.md e inspecionar o fluxo 
 | 05 Machado e tridente | Concluída |
 | 06 Ampert e saída | Concluída |
 | 07 Painel e correções | Concluída |
-| 08 Artes e mobile | Pendente |
+| 08 Artes e mobile | Concluída |
 | 09 Entrega de aula | Pendente |
 
 ## Checkpoint da última sessão
 
-- `server/db.mjs` acrescenta e migra o registro de reabertura da tentativa e restringe o índice de aprovação à recompensa vigente. `server/stations.mjs` reabre resultados da turma correta sem apagar a tentativa, respostas ou aprovação histórica. `server/index.mjs` entrega o painel consolidado à professora e valida a revisão pelo ID da tentativa.
-- `src/ClassDashboard.tsx`, `src/StationReview.tsx` e `src/main.tsx` apresentam primeiro os envios aguardando revisão e depois cena, escolhas, atributos, pendências e histórico dos três alunos. O painel mantém a última atualização visível durante quedas temporárias.
-- `src/StationEncounter.tsx`, `src/StudentStory.tsx` e `src/main.tsx` sincronizam a estação, a sala e as pausas. Quando a professora reabre uma estação após a saída, o aluno volta à sala. Se já respondeu a Ampert, a próxima saída recupera a pausa com a escolha salva.
-- `test/sword.test.mjs` e `test/session-http.test.mjs` cobrem migração, reabertura, histórico, permissões, aprovação antiga rejeitada e retomada após reiniciar.
-- `npm test` passou (15/15), `npm run build` passou e `git diff --check` passou. O aceite HTTP confirmou Combate 4 → 3 → 4, rejeição da aprovação anterior enquanto a nova tentativa aguardava revisão, consistência entre sessões da professora e persistência após reiniciar.
-- Chrome headless confirmou devolução, novo envio oral, aprovação, reabertura da Espada no aluno sem recarga, atualização em duas abas do painel, exibição dos últimos dados no painel e no aluno durante uma interrupção e retomada da turma após reiniciar.
-- O formulário de possessivos das pp. 30–31 continua aguardando a definição editorial registrada no inventário.
+- Comparei os WebPs de `src/art/` com as páginas 5–10, 12, 14, 16–17, 19, 21–22, 24, 26–27 e 29 do PDF local. As fichas, mentores, encontros e resultados usam as artes correspondentes. Os controles da sala usam rótulos em HTML e CSS no lugar dos ícones independentes da p. 12.
+- `src/StudentStory.tsx` e `src/story.css` exibem o estandarte também em telas estreitas e o brasão na ficha. Os campos mediam 38 px e agora medem no mínimo 44 px. `src/StationEncounter.tsx` direciona o foco ao encontro, exercício e resultado e indica quando o envio está sendo salvo. `index.html` permite redimensionar o conteúdo com o teclado virtual em navegadores compatíveis.
+- Consultei as quatro folhas PNG e conferi suas transcrições, inclusive os 14 itens de possessivos compartilhados pelas pp. 30–31, e o gabarito do Tridente. Removi 31 PNGs de exercícios, gráficos e sombras, incluindo as máscaras correspondentes. `referencias/INVENTARIO.md` e `referencias/assets/INDICE.md` registram os equivalentes web, os arquivos preservados e suas páginas de origem.
+- Após a limpeza, o Chrome headless confirmou abertura, distrito, ficha, mentora, sala, decisão, exercício, espera e resultado do Tridente em 320 × 640, sem rolagem horizontal ou ampliação e com as artes da mesma origem. Com altura reduzida para 300 px, o último campo ficou com foco e o botão Submit answers aceitou toque a escala 1. O teclado foi simulado pela alteração da viewport, sem aparelho físico.
+- O painel em 1280 × 720 mostrou as sete respostas e o gabarito apenas para a professora. A aprovação apareceu no celular emulado e elevou Camouflage de 1 para 2. Com atraso de rede simulado, a estação exibiu os avisos de carregamento e salvamento antes da espera.
+- `test/visual-references.test.mjs` verifica links, índice, atributos, contagem de itens transcritos e o gabarito preservado. `npm test` passou (17/17), `npm run build` passou e `git diff --check` passou.
+- O formulário de possessivos continua aguardando a associação editorial das variantes. A retomada para a entrega de aula está em `etapas/09-entrega.md`.

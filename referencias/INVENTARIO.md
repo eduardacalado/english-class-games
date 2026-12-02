@@ -80,24 +80,22 @@ Pendência editorial. A autora precisa definir como as variantes das páginas 30
 13. You have a new phone. _____ phone is very nice.
 14. The children have a playground. _____ playground is behind the school.
 
-## Artes pendentes
+## Artes na versão web
 
-- Fundo limpo da sala e ícones independentes de Trident, Axe e Sword (p. 12).
-- Brasões dos distritos 4, 7 e 9 (pp. 5, 7 e 9) e retratos de Mags, Wiress e Beetee (pp. 6, 8 e 10).
-- Artes de abertura e fundos das fichas, caso sejam usados como camadas (pp. 1–5, 7 e 9).
-- Poses e expressões separadas de Silka (14, 16–17), Panache (19, 21–22), Maritte (24, 26–27) e Ampert (29–31).
+Os WebPs de `src/art/` usam artes locais da apresentação. O estandarte da p. 1 abre o jogo. Os brasões das pp. 5, 7 e 9 aparecem no distrito e na ficha. Os mentores usam os retratos das pp. 6, 8 e 10. A sala usa o fundo limpo da p. 12. Silka, Panache e Maritte usam as poses de encontro e de resultado indicadas na tabela inicial. O convite de Ampert usa a pose da p. 29 e a pausa usa texto.
 
-A lista acima registra as artes que precisavam ser localizadas antes da extração. As imagens incorporadas foram exportadas para `assets/`. Prioridade para obtenção: PNG original, imagem incorporada extraída do PDF e recorte provisório.
+O PDF inclui botões ilustrados na p. 12, mas a extração não produziu ícones independentes. A versão web usa botões de texto em HTML e CSS para Trident, Axe e Sword.
 
 ## Revisão para a versão web
 
-| Fonte | Arquivos dispensáveis na interface | Implementação web |
-|---|---|---|
-| Gráficos das pp. 5, 7 e 9 | [grafico-atributos-distrito-4-p05.png](assets/grafico-atributos-distrito-4-p05.png), [grafico-atributos-distrito-7-p07.png](assets/grafico-atributos-distrito-7-p07.png), [grafico-atributos-distrito-9-p09.png](assets/grafico-atributos-distrito-9-p09.png) e suas máscaras | Barras em CSS com rótulos e valores em texto, a partir dos atributos da ficha. |
-| Exercícios das pp. 15, 20, 25 e 30–31 | [exercicio-what-ou-which-p15.png](assets/exercicio-what-ou-which-p15.png), [exercicio-numeros-ordinais-p20.png](assets/exercicio-numeros-ordinais-p20.png), [exercicio-dias-da-semana-com-gabarito-p25.png](assets/exercicio-dias-da-semana-com-gabarito-p25.png), [exercicio-adjetivos-possessivos-p30.png](assets/exercicio-adjetivos-possessivos-p30.png) | Enunciados e itens do inventário em formulário HTML com campos rotulados. As duas cenas de Ampert compartilham a mesma atividade. |
-| Títulos, fichas, falas e resultados | Texto e efeitos de texto da apresentação | Títulos, parágrafos e valores em HTML. Sombras, balões e painéis em CSS. |
-| Escolhas, estações, Next e Back | Formas e rótulos dos controles | Botões com rótulo em HTML e aparência em CSS. Se usados, os desenhos das armas ficam dentro dos botões como arte decorativa. |
+| Fonte no PDF | Implementação web |
+|---|---|
+| Gráficos das pp. 5, 7 e 9 | Barras em CSS com rótulos e valores em texto, a partir dos atributos listados acima. |
+| Exercícios das pp. 15, 20 e 25 | Formulários HTML com os enunciados e campos rotulados, conforme a transcrição. |
+| Exercício das pp. 30–31 | Os 14 itens da imagem compartilhada estão transcritos acima. O formulário aguarda a definição editorial. |
+| Títulos, descrições, falas e resultados das pp. 5–10, 14, 16–17, 19, 21–22, 24, 26–27 e 29 | Títulos, parágrafos e valores em HTML. Fundos, balões e painéis em CSS. |
+| Escolhas, estações, Next e Back das pp. 12–31 | Botões com rótulo em HTML e aparência em CSS. |
 
-O arquivo [exercicio-dias-da-semana-com-gabarito-p25.png](assets/exercicio-dias-da-semana-com-gabarito-p25.png) contém um gabarito fora do recorte exibido no slide 25. Respostas conferidas no arquivo extraído, na ordem a–g: Seven, Tuesday, Thursday, Wednesday, Saturday and Sunday, Thursday, Friday. Usar o gabarito para correção e exibir ao aluno apenas o enunciado durante o exercício.
+O gabarito do Tridente foi conferido na imagem incorporada da p. 25, fora da área visível no slide. Respostas na ordem a–g: Seven, Tuesday, Thursday, Wednesday, Saturday and Sunday, Thursday, Friday. A revisão da professora usa esse gabarito.
 
-Fundos, brasões, retratos e expressões continuam como imagens. O arquivo [fundo-sala-treinamento-p12.png](assets/fundo-sala-treinamento-p12.png) foi confirmada visualmente como fundo limpo da sala e o [fundo-sala-treinamento-desfocado-p13.png](assets/fundo-sala-treinamento-desfocado-p13.png) como uma versão desfocada. Quando uma arte utilizável tiver máscara de transparência, incorporar a máscara ao canal alfa da arte antes de usar na interface. Os PNGs brutos estão em `assets/` e seu índice indica a página e o tipo de cada arquivo.
+Os PNGs intermediários de exercícios, gráficos e sombras e suas máscaras foram removidos após a conferência. O [índice de imagens](assets/INDICE.md) registra os fundos, brasões, retratos e expressões preservados e as respectivas páginas de origem. O [fundo da sala na p. 12](assets/fundo-sala-treinamento-p12.png) está limpo e a [versão da p. 13](assets/fundo-sala-treinamento-desfocado-p13.png) é desfocada.

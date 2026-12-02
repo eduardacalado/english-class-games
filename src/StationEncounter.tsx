@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import { Choices, Dialogue } from './StoryControls';
 import { stationContent, type StationId } from './station-content';
@@ -19,6 +19,14 @@ export function StationEncounter({ station, onBack, navigating }: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const status = state?.status ?? 'encounter';
+
+  useEffect(() => {
+    if (stepHeading.current) stepHeading.current.focus();
+    else if (status === 'encounter') title.current?.focus();
+  }, [status]);
 
   useEffect(() => {
     if (busy || navigating) return;
@@ -59,7 +67,7 @@ export function StationEncounter({ station, onBack, navigating }: {
   }
 
   return <>
-    <h1>{content.label}</h1>
+    <h1 ref={title} tabIndex={-1}>{content.label}</h1>
     {state && <p>{content.reward === 'combat' ? 'Combat' : 'Camouflage'}: <strong>{state[content.reward]}</strong></p>}
     {!state && !offline && <p role="status">Loading…</p>}
     {state?.status === 'encounter' && <div className="story-split">
@@ -74,7 +82,7 @@ export function StationEncounter({ station, onBack, navigating }: {
       <img src={portraits.encounter} alt="" />
     </div>}
     {(state?.status === 'editing' || state?.status === 'returned') && <>
-      <h2>{content.title}</h2>
+      <h2 ref={stepHeading} tabIndex={-1}>{content.title}</h2>
       {state.status === 'returned' && <p role="status">Your teacher returned your work. Review and send it again.</p>}
       <p>{state.materialPending ? 'Some exercise material is pending. Ask your teacher for oral review.' : content.instructions}</p>
       <form key={state.id} className="station-form" onSubmit={(event) => submit(event, state.id)}>
@@ -92,10 +100,11 @@ export function StationEncounter({ station, onBack, navigating }: {
         </div>
       </form>
     </>}
+    {busy && <p role="status">Saving your progress…</p>}
     {state?.status === 'waiting' && <p role="status">Waiting for your teacher to review your work.</p>}
     {(state?.status === 'approved' || state?.status === 'escaped') && <div className="story-split">
       <div>
-        <h2>{state.status === 'approved' ? content.success : content.refusal}</h2>
+        <h2 ref={stepHeading} tabIndex={-1}>{state.status === 'approved' ? content.success : content.refusal}</h2>
         <p>{state.status === 'approved' ? '+1 in ' + content.reward : 'Your points stay the same.'}</p>
         <Choices disabled={navigating} options={[{ label: 'Back to training room', onChoose: () => void onBack() }]} />
       </div>
