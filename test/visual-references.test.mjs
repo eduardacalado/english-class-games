@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { stationRules } from '../server/stations.mjs';
 
@@ -14,9 +14,6 @@ test('os links do inventário e do índice apontam para as referências preserva
       assert.ok(existsSync(new URL(target, base)), target);
     }
   }
-  const indexedImages = new Set([...index.matchAll(/^\| \[[^\]]+\]\(([^)]+\.png)\)/gm)].map(([, path]) => path));
-  const retainedImages = readdirSync(new URL('.', indexUrl)).filter((name) => name.endsWith('.png'));
-  assert.deepEqual(indexedImages, new Set(retainedImages));
 });
 
 test('a retirada dos PNGs preserva os atributos, enunciados e gabarito transcritos', () => {

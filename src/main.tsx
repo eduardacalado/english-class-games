@@ -202,7 +202,7 @@ function App() {
         const updated = await api<StudentSession>(`/student/${destination.station}/${destination.action}`, {});
         setSession((current) => current === student ? updated : current);
       } else {
-        const { scene } = await api<{ scene: Scene }>('/student/advance', { scene: student.scene, ...destination });
+        const { scene } = await api<{ scene: Scene }>('/student/advance', { scene: student.scene });
         setSession((current) => current === student ? { ...student, scene } : current);
       }
     } catch (error) {
@@ -224,13 +224,13 @@ function App() {
     }
   }
 
-  if (loading) return <p role="status">{teacherPage ? 'Carregando…' : 'Loading…'}</p>;
-  return <main>
+  if (loading) return <main><p role="status">{teacherPage ? 'Carregando…' : 'Loading…'}</p></main>;
+  return <main className={!teacherPage && student ? 'story-screen' : undefined}>
     {session?.role === role ? <>
       {session.role === 'teacher' ? <TeacherClasses />
         : <StudentStory student={session} onAdvance={(destination) => advance(session, destination)} />}
       {studentOffline && <p role="status">Connection interrupted. Showing your last saved progress.</p>}
-      <button type="button" onClick={() => void logout()}>{teacherPage ? 'Sair' : 'Sign out'}</button>
+      {teacherPage && <button type="button" onClick={() => void logout()}>Sair</button>}
     </> : registering && !teacherPage ? <>
       <h1>Register for your class</h1>
       <form className="enrollment-form" onSubmit={register}>
@@ -264,7 +264,7 @@ function App() {
       </div>}
     </>}
     {error && <p role="alert">{error}</p>}
-    <nav><a href={teacherPage ? '/' : '/professora'}>{teacherPage ? 'Entrada do aluno' : 'Teacher access'}</a></nav>
+    {teacherPage && <nav><a href="/">Entrada do aluno</a></nav>}
   </main>;
 }
 

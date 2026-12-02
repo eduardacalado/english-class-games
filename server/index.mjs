@@ -176,9 +176,8 @@ api.post('/student/advance', (req, res) => {
   if (req.body?.scene !== session.scene || !next) {
     return res.status(409).json({ error: 'This scene cannot be advanced. Refresh to resume.' });
   }
-  if (leavingTraining && req.body?.confirmPending !== true &&
-      stationProgress(session).completedStations.length === 0) {
-    return res.status(409).json({ error: 'Confirm leaving with unfinished stations.' });
+  if (leavingTraining && stationProgress(session).completedStations.length === 0) {
+    return res.status(409).json({ error: 'Complete your training station before leaving.' });
   }
   const result = advanceScene.run(next, session.participant_id, session.scene);
   if (result.changes !== 1) {

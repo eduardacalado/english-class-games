@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { attributeLabels, profiles, type ProfileId } from './profiles';
 import { Choices, Dialogue } from './StoryControls';
 import { StationEncounter } from './StationEncounter';
-import { isStation, stationContent, type StationId } from './station-content';
+import { isStation, type StationId } from './station-content';
 import './story.css';
 
 export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
   | 'ampert' | 'ampert-pause' | 'training-pause';
 export type AmpertChoice = 'accept' | 'decline';
 export type StoryAction = { station: StationId; action: 'open' | 'leave' }
-  | { confirmPending: true }
   | { ampertChoice: AmpertChoice };
 export type StudentSession = {
   role: 'student';
@@ -32,13 +31,16 @@ const ampert = new URL('./art/ampert.webp', import.meta.url).href;
 function AttributeChart({ values }: { values: readonly number[] }) {
   const maximum = Math.max(3, ...values);
   return <ul className="attributes" aria-label="Training attributes">
-    {attributeLabels.map((label, index) => <li key={label}>
-      <span>{label}</span>
-      <span className="attribute-track" aria-hidden="true">
-        <span className="attribute-bar" style={{ width: `${values[index] / maximum * 100}%` }} />
-      </span>
-      <strong>{values[index]}</strong>
-    </li>)}
+    {attributeLabels.map((label, index) => {
+      const value = values[index];
+      return <li key={label}>
+        <span>{label}</span>
+        <span className="attribute-track" aria-hidden="true">
+          <span className="attribute-bar" data-score={Math.min(3, value)} style={{ width: `${value / maximum * 100}%` }} />
+        </span>
+        <strong>{value}</strong>
+      </li>;
+    })}
   </ul>;
 }
 
@@ -46,19 +48,10 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
   const { name, profileId, scene } = student;
   const profile = profiles[profileId];
   const title = useRef<HTMLHeadingElement>(null);
-  const confirmationTitle = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const station = student.availableStation;
   const completed = student.completedStations.includes(station);
-  useEffect(() => {
-    title.current?.focus();
-    if (scene !== 'training-room') setConfirming(false);
-  }, [scene]);
-
-  useEffect(() => {
-    if (confirming) confirmationTitle.current?.focus();
-  }, [confirming]);
+  useEffect(() => { title.current?.focus(); }, [scene]);
 
   async function advance(destination?: StoryAction) {
     setBusy(true);
@@ -71,9 +64,13 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
 
   if (!profile) return <p role="alert">Your tribute profile is unavailable.</p>;
 
-  const next = (label: string) => <Choices disabled={busy} options={[{ label, onChoose: () => void advance() }]} />;
+  const next = (label: string, destination?: StoryAction) =>
+    <Choices disabled={busy} options={[{ label, onChoose: () => void advance(destination) }]} />;
+  const [swimming, strength, , speed] = profile.attributes;
   const heading = (text: string) => <h1 ref={title} tabIndex={-1}>{text}</h1>;
-  return <section className={`story story--${scene}`} aria-label="Class story">
+  const usesTrainingBackground = scene === 'training-room' || isStation(scene);
+  return <section className={`story story--${scene}${usesTrainingBackground ? ' story--training' : ''}`} aria-label="Class story">
+    {usesTrainingBackground && <img className="training-background" src={trainingRoom} alt="" />}
     {scene === 'intro' && <div className="story-split">
       <div>
         <p className="story-kicker">{student.classroom}</p>
@@ -112,33 +109,12 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
       <img className="mentor-portrait" src={profile.mentor.portrait} alt="" />
     </div>}
     {isStation(scene) && <StationEncounter key={scene} station={scene} onBack={() => advance({ station: scene, action: 'leave' })} navigating={busy} />}
-    {scene === 'training-room' && <>
-      <img className="room-image" src={trainingRoom} alt="" />
-      <div className="room-content">
-        <p className="story-kicker">{name}</p>
-        {heading('Training room')}
-        <p>Combat: <strong>{student.combat}</strong></p>
-        <p>Camouflage: <strong>{student.camouflage}</strong></p>
-        <p>Visit your district’s training station.</p>
-        {confirming ? <section aria-labelledby="pending-stations">
-          <h2 id="pending-stations" ref={confirmationTitle} tabIndex={-1}>Leave with unfinished stations?</h2>
-          <ul><li>{stationContent[station].label}</li></ul>
-          <Choices disabled={busy} options={[
-            { label: 'Cancel', onChoose: () => {
-              setConfirming(false);
-              title.current?.focus();
-            } },
-            { label: 'Leave training', onChoose: () => void advance({ confirmPending: true }) },
-          ]} />
-        </section> : <Choices disabled={busy} options={[
-          {
-            label: stationContent[station].label + (completed ? ' · Completed' : ''),
-            onChoose: () => void advance({ station, action: 'open' }),
-          },
-          { label: 'Next', onChoose: () => completed ? void advance() : setConfirming(true) },
-        ]} />}
-      </div>
-    </>}
+    {scene === 'training-room' && <div className="room-content">
+      <p className="story-kicker">{name}</p>
+      {heading('Training room')}
+      <AttributeChart values={[swimming, strength, student.combat, speed, student.camouflage]} />
+      {next('Next', completed ? undefined : { station, action: 'open' })}
+    </div>}
     {scene === 'ampert' && <div className="story-split">
       <div>
         <p className="story-kicker">District 3</p>

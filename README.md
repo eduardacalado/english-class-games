@@ -62,6 +62,10 @@ Com `.env` configurado, `npm run dev` inicia o Express com Vite para desenvolvim
 
 Por exemplo, quando houver roteiro para continuar a pausa do Distrito 4, acrescente `['training-pause', 'after-training']` ao mapa `nextScenes` de `server/progression.mjs`. O endpoint `POST /api/student/advance` já confere a cena salva na sessão e persiste a transição. Em `src/StudentStory.tsx`, adicione `'after-training'` ao tipo `Scene`, renderize a nova cena em inglês e use `next('Continue')` na pausa do Distrito 4. Em `src/ClassDashboard.tsx`, adicione o rótulo em português ao mapa `sceneLabels`. Atualize os testes de progressão e HTTP para cobrir o avanço e a retomada da nova cena após recarga.
 
+## Teste das imagens no navegador
+
+Execute `npm run test:visual` com o Google Chrome instalado. Para usar outro executável Chromium, defina `CHROME_BIN` com o caminho dele. O comando compila e abre a aplicação com um banco temporário. Ele verifica as artes da jornada do Distrito 4 e compara capturas com o fundo visível e oculto na sala e no formulário do Tridente, em tamanho de celular e desktop.
+
 ## Pre-commit
 
 Ative o hook versionado uma vez por clone.

@@ -2,7 +2,7 @@
 
 Retomar em: etapas/09-entrega.md
 Estado: preparação e ensaio local da aula concluídos. Validação no ambiente da aula pendente.
-Última evidência: 22 testes e build passaram. No Chrome, o cancelamento preservou a turma e a confirmação removeu apenas a turma escolhida.
+Última evidência: 22 testes e build passaram. O teste visual confirmou o fundo no formulário do Tridente em celular e desktop.
 Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, confirmar a URL HTTPS do ngrok em um celular físico quando houver autorização para abrir o túnel. Usar a porta anunciada por npm start e seguir a seção de acesso pela internet do README.
 
 | Etapa | Estado |
@@ -47,3 +47,36 @@ Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, co
 - `server/index.mjs` reserva a ação à professora. `server/db.mjs` remove turma, cadastros, códigos, sessões, escolhas e tentativas na mesma transação. IDs de turmas excluídas ficam indisponíveis para novos cadastros.
 - `test/class-store.test.mjs` verifica reversão integral em caso de falha. `test/session-http.test.mjs` verifica permissões, invalidação de códigos e sessões, isolamento e persistência após reinício. `npm test` passou (22/22), `npm run build` passou e `git diff --check` passou.
 - No Chrome com banco temporário, Cancelar preservou a turma e a aluna inscrita. A confirmação removeu essa turma do painel e o acesso da aluna, e outra turma pôde ser retomada após recarregar. O próximo aceite continua sendo celular físico via túnel HTTPS no ambiente da aula.
+
+## Sala de treinamento e gráfico
+
+- `src/StudentStory.tsx`, `src/main.tsx` e `server/index.mjs` ligam o único botão Next da sala ao início da estação do distrito. Depois do resultado, Next segue para a saída. A API exige a conclusão da estação para sair. O fluxo está documentado em `plano-jogo/REGRAS.md`.
+- `src/story.css` usa a arte da sala como fundo em toda a cena. O gráfico compartilhado da ficha e da sala usa barras vermelhas para 1 ponto, amarelas para 2 e verdes para 3 ou mais, com valores em texto. A sala mostra os bônus vigentes.
+- `test/session-http.test.mjs` verifica a abertura dos três encontros, a restrição por distrito, o bloqueio da saída antes do resultado e a retomada das pausas. `npm test` passou (22/22), `npm run build` passou e `git diff --check` passou.
+- No Chrome em 360 × 740, validei o único botão Next, as três cores, o fundo em modo cover, a ausência de rolagem horizontal e a atualização de Camouflage e Combat após revisão. O ensaio concluiu as três saídas e retomou após reiniciar. O próximo aceite continua sendo celular físico via túnel HTTPS.
+
+## Sala em tela inteira
+
+- `index.html`, `src/main.tsx` e `src/story.css` estendem a sala a toda a viewport, preservam espaço para recortes da tela e usam duas colunas em paisagem baixa. A interface do aluno omite Sign out e Teacher access. A professora continua usando /professora.
+- No Chrome, a sala preencheu 320 × 640, 640 × 320 e 1280 × 720, com Next visível sem rolagem em todos os tamanhos. O ensaio também percorreu as três estações e a retomada após reinício. O build e `git diff --check` passaram.
+- `npm test` no checkout passou 21 de 22 testes. O teste do índice encontrou o PNG local `referencias/assets/tributos-distrito-9.png` sem entrada no índice. A imagem foi preservada, e os 22 testes passaram em cópia temporária sem esse PNG. O próximo aceite da sala continua sendo celular físico via túnel HTTPS.
+
+## Layout responsivo em toda a aplicação
+
+- `src/main.tsx` e `src/story.css` removem o limite de largura da aplicação, usam a altura visível como mínimo e estendem as cenas do aluno até as bordas. O conteúdo mais longo pode rolar verticalmente.
+- `src/ClassDashboard.tsx` e `src/story.css` colocam revisão e progresso lado a lado em telas largas e empilham as seções em telas estreitas.
+- No Chrome, verifiquei entrada, cadastro, abertura, distrito, ficha, mentor, sala, encontro, exercício, resultado, pausas e painel em larguras de celular e desktop, com viewports de 320 × 640, 640 × 320 e 1440 × 900. Não houve rolagem horizontal. O ensaio concluiu os fluxos dos três distritos e a retomada após reinício. `npm run build` e `git diff --check` passaram.
+- Os 22 testes passaram em cópia temporária. No checkout, o teste do índice segue apontando o PNG local `referencias/assets/tributos-distrito-9.png`, preservado sem alterações. O próximo aceite de ambiente continua sendo celular físico via túnel HTTPS.
+
+## Fundo da sala e regressão visual
+
+- `src/StudentStory.tsx` renderiza a imagem da sala como uma camada própria. `src/story.css` estende a arte a toda a cena e reduz a opacidade do degradê aplicado sobre ela para ficar visível atrás do texto. A ausência da imagem relatada no dispositivo não foi reproduzida no Chrome local com a versão anterior.
+- `scripts/visual-smoke.mjs`, `package.json` e `README.md` adicionam e documentam `npm run test:visual`. O teste verifica as artes da abertura, distrito, ficha, mentora, encontro e resultado do Distrito 4 e compara capturas com o fundo da sala visível e oculto em 320 × 640 e 1440 × 900.
+- `test/visual-references.test.mjs` continua validando todos os links do índice e do inventário. PNGs locais que não estão no índice de imagens extraídas do PDF podem coexistir com as referências catalogadas. O arquivo local `tributos-distrito-9.png` foi preservado.
+- `npm test` passou (22/22), `npm run test:visual` passou com build de produção e `git diff --check` passou. O próximo aceite de ambiente continua sendo verificar a arte em celular físico pelo túnel HTTPS.
+
+## Fundo durante as estações
+
+- `src/StudentStory.tsx` e `src/story.css` compartilham a imagem da sala entre a sala de treino e todas as telas das estações. Um degradê mantém o contraste atrás do formulário.
+- `scripts/visual-smoke.mjs` compara capturas com o fundo visível e oculto no formulário do Tridente em 320 × 640 e 1440 × 900 e verifica a tela após enviar. O teste conclui a aprovação escrita e confirma a arte do resultado. `README.md` registra a cobertura ampliada.
+- `npm test` passou (22/22), o build passou, a versão ampliada do teste visual passou no build de produção e `git diff --check` passou. Também inspecionei a captura do formulário em desktop. O próximo aceite em ambiente de aula continua sendo celular físico via túnel HTTPS.

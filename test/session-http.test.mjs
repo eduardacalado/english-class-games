@@ -264,7 +264,7 @@ test('Machado e Tridente: quatro resultados persistem com os bônus corretos', {
   }
 });
 
-test('saída: confirma pendências, preserva pausas e registra escolhas individuais de Ampert', { timeout: 20_000 }, async (context) => {
+test('saída: exige concluir a estação, preserva pausas e registra escolhas individuais de Ampert', { timeout: 20_000 }, async (context) => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-exit-'));
   const database = join(directory, 'class.sqlite');
   let server;
@@ -305,21 +305,25 @@ test('saída: confirma pendências, preserva pausas e registra escolhas individu
       await student(path + '/leave', 403, {});
     }
   }
-  await wagner('/student/sword/open', 200, {});
-  await wagner('/student/sword/choice', 200, { choice: 'escape' });
-  await wagner('/student/sword/leave', 200, {});
+  await kethelem(choicePath, 409, { choice: 'accept' });
+  await kethelem(advancePath, 409, exit);
+  await kethelem(advancePath, 409, { ...exit, confirmPending: true });
+  assert.equal((await kethelem('/session', 200)).scene, 'training-room');
+  for (const [student, station] of [[sthefanie, 'trident'], [kethelem, 'axe'], [wagner, 'sword']]) {
+    const path = '/student/' + station;
+    assert.equal((await student(path + '/open', 200, {})).scene, station);
+    assert.equal((await student(path, 200)).status, 'encounter');
+    await student(path + '/choice', 200, { choice: 'escape' });
+    await student(path + '/leave', 200, {});
+  }
   const sthefanieBefore = await sthefanie('/session', 200);
   const kethelemBefore = await kethelem('/session', 200);
   const wagnerBefore = await wagner('/session', 200);
   assert.deepEqual(wagnerBefore.completedStations, ['sword']);
 
-  await kethelem(choicePath, 409, { choice: 'accept' });
-  await kethelem(advancePath, 409, exit);
-  await kethelem(advancePath, 409, { ...exit, confirmPending: 'true' });
-  assert.deepEqual(await kethelem('/session', 200), kethelemBefore);
-  assert.deepEqual(await sthefanie(advancePath, 200, { ...exit, confirmPending: true, profileId: 'wagner' }), { scene: 'training-pause' });
+  assert.deepEqual(await sthefanie(advancePath, 200, { ...exit, profileId: 'wagner' }), { scene: 'training-pause' });
   await sthefanie(choicePath, 409, { choice: 'accept' });
-  assert.deepEqual(await kethelem(advancePath, 200, { ...exit, confirmPending: true }), { scene: 'ampert' });
+  assert.deepEqual(await kethelem(advancePath, 200, exit), { scene: 'ampert' });
   assert.deepEqual(await wagner(advancePath, 200, exit), { scene: 'ampert' });
   await kethelem(choicePath, 400, { choice: 'fight' });
   const accepted = { ...kethelemBefore, scene: 'ampert-pause', ampertChoice: 'accept' };
@@ -382,7 +386,7 @@ test('painel acompanha, reabre e reaprove uma estação, com histórico após re
   await first(review(attempt), 204, { action: 'oral' });
   assert.equal((await student('/session', 200)).camouflage, 2);
   await student(trident + '/leave', 200, {});
-  await student('/student/advance', 200, { scene: 'training-room', confirmPending: true });
+  await student('/student/advance', 200, { scene: 'training-room' });
   assert.equal((await student('/session', 200)).scene, 'training-pause');
   await first('/admin/classes/' + other.id + '/trident/' + attempt, 409, { action: 'reopen' });
   await student(review(attempt), 403, { action: 'reopen' });
