@@ -31,6 +31,10 @@ export function openDatabase(path) {
       code TEXT NOT NULL UNIQUE,
       scene TEXT NOT NULL DEFAULT 'intro'
     );
+    CREATE TABLE IF NOT EXISTS ampert_choices (
+      participant_id INTEGER PRIMARY KEY REFERENCES participants(id),
+      choice TEXT NOT NULL CHECK(choice IN ('accept', 'decline'))
+    );
     CREATE TABLE IF NOT EXISTS station_attempts (
       id INTEGER PRIMARY KEY,
       participant_id INTEGER NOT NULL REFERENCES participants(id),
@@ -58,7 +62,11 @@ export function classStore(db) {
   const insert = db.prepare('INSERT INTO classes (name, created_at) VALUES (?, ?)');
   const enroll = db.prepare('INSERT INTO participants (class_id, name, code) VALUES (?, ?, ?)');
   const find = db.prepare('SELECT id, name FROM classes WHERE id = ?');
-  const students = db.prepare('SELECT id, name, code FROM participants WHERE class_id = ? ORDER BY id');
+  const students = db.prepare(`
+    SELECT p.id, p.name, p.code, a.choice AS ampertChoice
+    FROM participants p LEFT JOIN ampert_choices a ON a.participant_id = p.id
+    WHERE p.class_id = ? ORDER BY p.id
+  `);
 
   function get(id) {
     const classroom = find.get(id);

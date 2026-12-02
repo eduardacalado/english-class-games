@@ -2,14 +2,14 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api } from './api';
 import { StationReview } from './StationReview';
-import { stationIds, type StationId } from './station-content';
-import { StudentStory, type Scene, type StudentSession } from './StudentStory';
+import { stationIds } from './station-content';
+import { StudentStory, type AmpertChoice, type Scene, type StoryAction, type StudentSession } from './StudentStory';
 
 type Session =
   | { role: 'teacher' }
   | StudentSession;
 type Classroom = { id: number; name: string };
-type ClassDetails = Classroom & { participants: { id: number; name: string; code: string }[] };
+type ClassDetails = Classroom & { participants: { id: number; name: string; code: string; ampertChoice: AmpertChoice | null }[] };
 
 const teacherPage = window.location.pathname === '/professora';
 document.documentElement.lang = teacherPage ? 'pt-BR' : 'en';
@@ -25,6 +25,24 @@ function TeacherClasses() {
   useEffect(() => {
     api<Classroom[]>('/admin/classes').then(setClasses).catch(report);
   }, []);
+
+  const classId = current?.id;
+  useEffect(() => {
+    if (classId === undefined) return;
+    let active = true;
+    const timer = window.setInterval(async () => {
+      try {
+        const classroom = await api<ClassDetails>('/admin/classes/' + classId);
+        if (active) setCurrent((selected) => selected?.id === classId ? classroom : selected);
+      } catch {
+        // Keep the last classroom data visible until the next update.
+      }
+    }, 3000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [classId]);
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,9 +88,10 @@ function TeacherClasses() {
     {current && <section aria-labelledby="class-name">
       <h2 id="class-name">{current.name}</h2>
       <table>
-        <thead><tr><th>Participante</th><th>Código individual</th></tr></thead>
+        <thead><tr><th>Participante</th><th>Código individual</th><th>Convite de Ampert</th></tr></thead>
         <tbody>{current.participants.map((student) => <tr key={student.id}>
           <td>{student.name}</td><td><code>{student.code}</code></td>
+          <td>{student.ampertChoice ? { accept: 'Aceitou', decline: 'Recusou' }[student.ampertChoice] : '—'}</td>
         </tr>)}</tbody>
       </table>
       {stationIds.map((station) => <StationReview key={current.id + '-' + station} classId={current.id} station={station} />)}
@@ -111,14 +130,17 @@ function App() {
     }
   }
 
-  async function advance(student: StudentSession, destination?: { station: StationId; action: 'open' | 'leave' }) {
+  async function advance(student: StudentSession, destination?: StoryAction) {
     setError('');
     try {
-      if (destination) {
+      if (destination && 'ampertChoice' in destination) {
+        const updated = await api<StudentSession>('/student/ampert/choice', { choice: destination.ampertChoice });
+        setSession((current) => current === student ? updated : current);
+      } else if (destination && 'station' in destination) {
         const updated = await api<StudentSession>(`/student/${destination.station}/${destination.action}`, {});
         setSession((current) => current === student ? updated : current);
       } else {
-        const { scene } = await api<{ scene: Scene }>('/student/advance', { scene: student.scene });
+        const { scene } = await api<{ scene: Scene }>('/student/advance', { scene: student.scene, ...destination });
         setSession((current) => current === student ? { ...student, scene } : current);
       }
     } catch (error) {

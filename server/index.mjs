@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import express from 'express';
 import { classStore, openDatabase } from './db.mjs';
-import { nextScene, profiles } from './progression.mjs';
+import { nextScene, profiles, trainingExitScene } from './progression.mjs';
 import { isCompleted, stationRules, stationStore, validSubmission } from './stations.mjs';
 
 const baseAttributes = JSON.parse(readFileSync(new URL('../src/tribute-attributes.json', import.meta.url), 'utf8'));
@@ -43,6 +43,13 @@ const findSession = db.prepare(`
   WHERE s.token_hash = ? AND s.expires_at > ?
 `);
 const advanceScene = db.prepare('UPDATE participants SET scene = ? WHERE id = ? AND scene = ?');
+const findAmpertChoice = db.prepare('SELECT choice FROM ampert_choices WHERE participant_id = ?').pluck();
+const insertAmpertChoice = db.prepare('INSERT INTO ampert_choices VALUES (?, ?)');
+const chooseAmpert = db.transaction((participantId, choice) => {
+  if (advanceScene.run('ampert-pause', participantId, 'ampert').changes !== 1) return false;
+  insertAmpertChoice.run(participantId, choice);
+  return true;
+});
 const profileIds = new Map(profiles.map(({ name, id }) => [name, id]));
 function stationProgress(session) {
   const attributes = baseAttributes[profileIds.get(session.name)];
@@ -109,6 +116,7 @@ function studentSession(session) {
     classroom: session.class_name,
     scene: session.scene,
     ...stationProgress(session),
+    ampertChoice: findAmpertChoice.get(session.participant_id),
   };
 }
 
@@ -125,15 +133,35 @@ api.post('/student/advance', (req, res) => {
   if (session.participant_id === null) {
     return res.status(403).json({ error: 'Student access required.' });
   }
-  const next = nextScene(session.scene);
+  const leavingTraining = session.scene === 'training-room';
+  const next = leavingTraining ? trainingExitScene(profileIds.get(session.name)) : nextScene(session.scene);
   if (req.body?.scene !== session.scene || !next) {
     return res.status(409).json({ error: 'This scene cannot be advanced. Refresh to resume.' });
+  }
+  if (leavingTraining && req.body?.confirmPending !== true &&
+      stationProgress(session).completedStations.length < stations.size) {
+    return res.status(409).json({ error: 'Confirm leaving with unfinished stations.' });
   }
   const result = advanceScene.run(next, session.participant_id, session.scene);
   if (result.changes !== 1) {
     return res.status(409).json({ error: 'Your scene changed. Refresh to resume.' });
   }
   res.json({ scene: next });
+});
+
+api.post('/student/ampert/choice', (req, res) => {
+  const session = req.session;
+  if (!session) return res.status(401).json({ error: 'Session required.' });
+  if (session.participant_id === null) return res.status(403).json({ error: 'Student access required.' });
+  const choice = req.body?.choice;
+  if (choice !== 'accept' && choice !== 'decline') {
+    return res.status(400).json({ error: 'Invalid choice.' });
+  }
+  if (trainingExitScene(profileIds.get(session.name)) !== 'ampert' ||
+      !chooseAmpert.immediate(session.participant_id, choice)) {
+    return res.status(409).json({ error: 'This invitation is no longer available. Refresh to resume.' });
+  }
+  res.json(studentSession({ ...session, scene: 'ampert-pause' }));
 });
 
 const stationApi = express.Router({ mergeParams: true });

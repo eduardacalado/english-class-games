@@ -51,7 +51,6 @@ nav { margin-block-start: 1rem; }
 .story--training-room { background: #261e1c; min-height: 26rem; display: grid; align-items: end; }
 .room-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .room-content { position: relative; padding: 1rem; background: #191316eb; border-radius: .3rem; }
-.room-notice { min-height: 1.5em; margin-block-end: 0; }
 
 @media (max-width: 36rem) {
   .story-split { grid-template-columns: 1fr; }

@@ -242,3 +242,75 @@ test('Machado e Tridente: quatro resultados persistem com os bônus corretos', {
     }
   }
 });
+
+test('saída: confirma pendências, preserva pausas e registra escolhas individuais de Ampert', { timeout: 20_000 }, async (context) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hunger-games-exit-'));
+  const database = join(directory, 'class.sqlite');
+  let server;
+  context.after(async () => {
+    try {
+      await server?.stop();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+  server = await startServer(database);
+  const teacher = client(() => server);
+  const anonymous = client(() => server);
+  const choicePath = '/student/ampert/choice';
+  const advancePath = '/student/advance';
+  const exit = { scene: 'training-room' };
+  await anonymous(choicePath, 401, { choice: 'accept' });
+  await teacher('/login/teacher', 204, { password: 'senha-apenas-para-o-teste' });
+  await teacher(choicePath, 403, { choice: 'accept' });
+  const { id, participants } = await teacher('/admin/classes', 201, { name: 'Saída' });
+  const [sthefanie, kethelem, wagner] = await Promise.all(participants.map(async ({ code }) => {
+    const student = client(() => server);
+    await student('/login/student', 204, { code });
+    for (const scene of ['intro', 'district', 'profile', 'mentor']) {
+      await student(advancePath, 200, { scene });
+    }
+    return student;
+  }));
+
+  for (const station of ['axe', 'sword', 'trident']) {
+    const path = '/student/' + station;
+    await wagner(path + '/open', 200, {});
+    await wagner(path + '/choice', 200, { choice: 'escape' });
+    await wagner(path + '/leave', 200, {});
+  }
+  const sthefanieBefore = await sthefanie('/session', 200);
+  const kethelemBefore = await kethelem('/session', 200);
+  const wagnerBefore = await wagner('/session', 200);
+  assert.equal(wagnerBefore.completedStations.length, 3);
+
+  await kethelem(choicePath, 409, { choice: 'accept' });
+  await kethelem(advancePath, 409, exit);
+  await kethelem(advancePath, 409, { ...exit, confirmPending: 'true' });
+  assert.deepEqual(await kethelem('/session', 200), kethelemBefore);
+  assert.deepEqual(await sthefanie(advancePath, 200, { ...exit, confirmPending: true, profileId: 'wagner' }), { scene: 'training-pause' });
+  await sthefanie(choicePath, 409, { choice: 'accept' });
+  assert.deepEqual(await kethelem(advancePath, 200, { ...exit, confirmPending: true }), { scene: 'ampert' });
+  assert.deepEqual(await wagner(advancePath, 200, exit), { scene: 'ampert' });
+  await kethelem(choicePath, 400, { choice: 'fight' });
+  const accepted = { ...kethelemBefore, scene: 'ampert-pause', ampertChoice: 'accept' };
+  const declined = { ...wagnerBefore, scene: 'ampert-pause', ampertChoice: 'decline' };
+  assert.deepEqual(await kethelem(choicePath, 200, { choice: 'accept' }), accepted);
+  assert.deepEqual(await wagner(choicePath, 200, { choice: 'decline' }), declined);
+  await kethelem(choicePath, 409, { choice: 'decline' });
+  await wagner('/student/sword/open', 409, {});
+  await wagner(advancePath, 409, { scene: 'ampert-pause' });
+
+  async function verifySaved() {
+    assert.deepEqual(await sthefanie('/session', 200), { ...sthefanieBefore, scene: 'training-pause' });
+    assert.deepEqual(await kethelem('/session', 200), accepted);
+    assert.deepEqual(await wagner('/session', 200), declined);
+    const classroom = await teacher('/admin/classes/' + id, 200);
+    assert.deepEqual(classroom.participants.map(({ ampertChoice }) => ampertChoice), [null, 'accept', 'decline']);
+  }
+
+  await verifySaved();
+  await server.stop();
+  server = await startServer(database);
+  await verifySaved();
+});

@@ -63,6 +63,8 @@ Answer the questions about the days of the week.
 
 ### Páginas 30–31 — Ampert
 
+Pendência editorial. A autora precisa definir como as variantes das páginas 30 e 31 se associam às escolhas do convite. Os itens abaixo ficam catalogados para um único formulário após essa definição.
+
 1. I have a new backpack. _____ backpack is blue.
 2. Tom has a bicycle. _____ bicycle is very fast.
 3. Anna has a cat. _____ cat is very cute.

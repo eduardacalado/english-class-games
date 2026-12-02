@@ -5,7 +5,12 @@ import { StationEncounter } from './StationEncounter';
 import { isStation, stationContent, stationIds, type StationId } from './station-content';
 import './story.css';
 
-export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId;
+export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
+  | 'ampert' | 'ampert-pause' | 'training-pause';
+export type AmpertChoice = 'accept' | 'decline';
+export type StoryAction = { station: StationId; action: 'open' | 'leave' }
+  | { confirmPending: true }
+  | { ampertChoice: AmpertChoice };
 export type StudentSession = {
   role: 'student';
   name: string;
@@ -15,10 +20,13 @@ export type StudentSession = {
   combat: number;
   camouflage: number;
   completedStations: StationId[];
+  ampertChoice?: AmpertChoice;
 };
 
 const banner = new URL('./art/banner.webp', import.meta.url).href;
 const trainingRoom = new URL('./art/training-room.webp', import.meta.url).href;
+
+const ampert = new URL('./art/ampert.webp', import.meta.url).href;
 
 function AttributeChart({ values }: { values: readonly number[] }) {
   const maximum = Math.max(3, ...values);
@@ -33,15 +41,16 @@ function AttributeChart({ values }: { values: readonly number[] }) {
   </ul>;
 }
 
-export function StudentStory({ student, onAdvance }: { student: StudentSession; onAdvance: (destination?: { station: StationId; action: 'open' | 'leave' }) => Promise<void> }) {
+export function StudentStory({ student, onAdvance }: { student: StudentSession; onAdvance: (destination?: StoryAction) => Promise<void> }) {
   const { name, profileId, scene } = student;
   const profile = profiles[profileId];
   const title = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const pending = stationIds.filter((station) => !student.completedStations.includes(station));
   useEffect(() => { title.current?.focus(); }, [scene]);
 
-  async function advance(destination?: { station: StationId; action: 'open' | 'leave' }) {
+  async function advance(destination?: StoryAction) {
     setBusy(true);
     try {
       await onAdvance(destination);
@@ -98,15 +107,43 @@ export function StudentStory({ student, onAdvance }: { student: StudentSession; 
         <p>Combat: <strong>{student.combat}</strong></p>
         <p>Camouflage: <strong>{student.camouflage}</strong></p>
         <p>Choose a training station.</p>
-        <Choices disabled={busy} options={[
+        {confirming ? <section aria-labelledby="pending-stations">
+          <h2 id="pending-stations">Leave with unfinished stations?</h2>
+          <ul>{pending.map((station) => <li key={station}>{stationContent[station].label}</li>)}</ul>
+          <Choices disabled={busy} options={[
+            { label: 'Cancel', onChoose: () => setConfirming(false) },
+            { label: 'Leave training', onChoose: () => void advance({ confirmPending: true }) },
+          ]} />
+        </section> : <Choices disabled={busy} options={[
           ...stationIds.map((station) => ({
             label: stationContent[station].label + (student.completedStations.includes(station) ? ' · Completed' : ''),
             onChoose: () => void advance({ station, action: 'open' }),
           })),
-          { label: 'Next', onChoose: () => setNotice('The exit is still in development.') },
-        ]} />
-        <p className="room-notice" role="status">{notice}</p>
+          { label: 'Next', onChoose: () => pending.length ? setConfirming(true) : void advance() },
+        ]} />}
       </div>
+    </>}
+    {scene === 'ampert' && <div className="story-split">
+      <div>
+        <p className="story-kicker">District 3</p>
+        {heading('Ampert’s invitation')}
+        <Dialogue speaker="Ampert">Will you team up with me against the Careers?</Dialogue>
+        <Choices disabled={busy} options={[
+          { label: 'Accept', onChoose: () => void advance({ ampertChoice: 'accept' }) },
+          { label: 'Decline', onChoose: () => void advance({ ampertChoice: 'decline' }) },
+        ]} />
+      </div>
+      <img className="mentor-portrait" src={ampert} alt="" />
+    </div>}
+    {scene === 'ampert-pause' && <>
+      {heading('Ampert’s invitation')}
+      <p>{student.ampertChoice === 'accept' ? 'You accepted Ampert’s invitation.' : 'You declined Ampert’s invitation.'}</p>
+      <p>Your choice is saved. The story will continue here.</p>
+    </>}
+    {scene === 'training-pause' && <>
+      {heading('A pause after training')}
+      <p>You leave the training room and take a moment to rest.</p>
+      <p>Your progress is saved. The story will continue here.</p>
     </>}
   </section>;
 }
