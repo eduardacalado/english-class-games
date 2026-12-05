@@ -638,19 +638,22 @@ test('somente a professora exclui uma turma e invalida inscrições e sessões d
   await teacher(endpoint, 404, undefined, 'DELETE');
 });
 
-test('Vite aceita o domínio do túnel e rejeita outro domínio', { timeout: 20_000 }, async (context) => {
+test('Vite aceita subdomínios do ngrok nas duas entradas e rejeita domínios externos', { timeout: 20_000 }, async (context) => {
   const server = await startServer(':memory:', '--dev');
   context.after(server.stop);
 
-  function requestHost(host) {
+  function requestHost(host, path) {
     return new Promise((resolve, reject) => {
-      get(server.address + '/', { headers: { Host: host } }, (response) => {
+      get(server.address + path, { headers: { Host: host } }, (response) => {
         response.resume();
         resolve(response.statusCode);
       }).on('error', reject);
     });
   }
 
-  assert.equal(await requestHost('5d3a-2804-2c14-39-8580-c846-2713-378e-cd0c.ngrok-free.app'), 200);
-  assert.equal(await requestHost('outro-tunel.ngrok-free.app'), 403);
+  for (const path of ['/', '/professora']) {
+    assert.equal(await requestHost('5d3a-2804-2c14-39-8580-c846-2713-378e-cd0c.ngrok-free.app', path), 200);
+    assert.equal(await requestHost('outro-tunel.ngrok-free.app', path), 200);
+    assert.equal(await requestHost('ngrok-free.app.example.com', path), 403);
+  }
 });

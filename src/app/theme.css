@@ -1,0 +1,73 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+:root {
+  --background: #000;
+  --foreground: #f7f0e5;
+  --card: #30121e;
+  --wine: #841d42;
+  --primary: #f2c35c;
+  --primary-foreground: #000;
+  --secondary: #2458d6;
+  --secondary-foreground: #fff;
+  --border: #a25f75;
+  --radius: .75rem;
+  --ring: var(--primary);
+  --space: 1rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  min-height: 2.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ui-destructive { background: var(--wine); color: var(--foreground); border-color: var(--border); }
+.ui-button:hover:not(:disabled) { filter: brightness(1.13); }
+.ui-input, select {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: .6rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #140a0e;
+  color: var(--foreground);
+}
+.ui-card {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+}
+.ui-alert { padding: .75rem; border-inline-start: 3px solid var(--primary); background: var(--card); }
+.ui-badge { display: inline-block; padding: .25rem .5rem; border-radius: .4rem; background: var(--secondary); color: white; }
+.ui-dialog-overlay { position: fixed; inset: 0; background: #000c; z-index: 10; }
+.ui-dialog {
+  position: fixed;
+  z-index: 11;
+  inset: 0;
+  margin: auto;
+  width: min(30rem, calc(100% - 2rem));
+  height: fit-content;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}

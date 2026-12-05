@@ -1,32 +1,42 @@
+import layout from '../../../app/entry.module.css';
+import { Button, Input, Label, Alert, Card, AlertDialog, AlertDialogTrigger, AlertDialogCancel, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from '../../ui';
 import { ClassDashboard } from '../ClassDashboard';
 import { useTeacherClasses } from './useTeacherClasses';
 import { styles } from './style';
 
 export function TeacherClasses() {
   const { classes, current, confirmDelete, setConfirmDelete, notice, error, busy, remove, create, resume } = useTeacherClasses();
-  return <>
+  return <div className={layout.classes}>
     <h1>Turmas</h1>
+    <Card>
+    <h2>Nova turma</h2>
     <form onSubmit={create}>
-      <label>Nome da turma <input name="name" required maxLength={100} /></label>
-      <button disabled={busy}>Criar turma</button>
+      <Label>Nome da turma <Input name="name" required maxLength={100} /></Label>
+      <Button disabled={busy}>Criar turma</Button>
     </form>
-    {classes.length > 0 && <ul>
+    </Card>
+    {classes.length > 0 && <ul className={layout.classList}>
       {classes.map((item) => <li key={item.id}>
-        <button disabled={busy} onClick={() => void resume(item.id)}>Retomar {item.name}</button>
+        <strong>{item.name}</strong>
+        <Button variant="secondary" aria-label={`Retomar ${item.name}`} disabled={busy} onClick={() => void resume(item.id)}>Retomar</Button>
       </li>)}
     </ul>}
-    {error && <p role="alert">{error}</p>}
+    {error && <Alert>{error}</Alert>}
     {notice && <p role="status">{notice}</p>}
     {current && <>
-      {confirmDelete === current.id ? <section aria-labelledby="delete-class-heading">
-        <h2 id="delete-class-heading">Excluir a turma “{current.name}”?</h2>
-        <p>Essa ação apaga permanentemente os cadastros, códigos, respostas e progresso da turma.</p>
-        <div className={styles['story-actions']}>
-          <button disabled={busy} onClick={() => setConfirmDelete(undefined)}>Cancelar</button>
-          <button disabled={busy} onClick={() => void remove(current)}>Excluir definitivamente</button>
-        </div>
-      </section> : <button disabled={busy} onClick={() => setConfirmDelete(current.id)}>Excluir turma</button>}
+      <AlertDialog open={confirmDelete === current.id} onOpenChange={(open) => setConfirmDelete(open ? current.id : undefined)}>
+        <AlertDialogTrigger asChild><Button variant="destructive" disabled={busy}>Excluir turma</Button></AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogTitle>Excluir a turma “{current.name}”?</AlertDialogTitle>
+          <AlertDialogDescription>Essa ação apaga permanentemente os cadastros, códigos, respostas e progresso da turma.</AlertDialogDescription>
+          <div className={styles['story-actions']}>
+            <AlertDialogCancel asChild><Button variant="secondary" disabled={busy}>Cancelar</Button></AlertDialogCancel>
+            <Button variant="destructive" disabled={busy} onClick={() => void remove(current)}>Excluir definitivamente</Button>
+          </div>
+          {error && <Alert>{error}</Alert>}
+        </AlertDialogContent>
+      </AlertDialog>
       <ClassDashboard key={current.id} classId={current.id} name={current.name} />
     </>}
-  </>;
+  </div>;
 }

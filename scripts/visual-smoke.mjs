@@ -181,6 +181,28 @@ test('artes, recompensa de Ampert e navegação entre as entradas', { timeout: 4
       .getBoundingClientRect().height);
     assert.ok(height > (size[2] ? 160 : 336));
   }
+  async function measurePortrait(width, height, mobile) {
+    await viewport(width, height, mobile);
+    return evaluate(() => {
+      const image = document.querySelector('[data-scene="trident"] [class*="_story-split_"] img');
+      const bounds = image.getBoundingClientRect();
+      const scale = Math.min(bounds.width / image.naturalWidth, bounds.height / image.naturalHeight);
+      const controls = image.parentElement.querySelector('button').getBoundingClientRect();
+      return {
+        area: image.naturalWidth * image.naturalHeight * scale ** 2,
+        contains: getComputedStyle(image).objectFit === 'contain',
+        fits: document.documentElement.scrollWidth === document.documentElement.clientWidth,
+        separated: bounds.left >= controls.right || bounds.top >= controls.bottom,
+      };
+    });
+  }
+  const landscape = await measurePortrait(640, 320, true);
+  const desktop = await measurePortrait(1440, 900, false);
+  const wide = await measurePortrait(1920, 1080, false);
+  for (const portrait of [landscape, desktop, wide]) {
+    assert.ok(portrait.contains && portrait.fits && portrait.separated);
+  }
+  assert.ok(wide.area > desktop.area, 'O retrato deve ocupar mais área em monitor largo.');
   await viewport(...sizes[0]);
   await click('Train with her');
   const answers = ['Seven', 'Tuesday', 'Thursday', 'Wednesday', 'Saturday and Sunday', 'Thursday', 'Friday'];
@@ -328,4 +350,20 @@ test('artes, recompensa de Ampert e navegação entre as entradas', { timeout: 4
   await find(() => document.querySelector('[data-scene="interview-complete"] h1')?.textContent === 'Interview complete',
     'A conclusão da entrevista deve ser exibida.');
 
+  const [teacherCookie, teacherToken] = teacher.split('=');
+  await page('Network.setCookie', { name: teacherCookie, value: teacherToken, url: address });
+  await page('Page.navigate', { url: address + '/professora' });
+  await click('Retomar');
+  await find(() => document.body.innerText.includes('Entrevista concluída'), 'O painel deve mostrar a conclusão.');
+  for (const size of [[320, 640, true], [640, 320, true], [1440, 900, false], [1920, 1080, false]]) {
+    await viewport(...size);
+    assert.ok(await evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth &&
+      getComputedStyle(document.documentElement).backgroundColor === 'rgb(0, 0, 0)'));
+  }
+  await click('Excluir turma');
+  await find(() => document.activeElement?.textContent === 'Cancelar' &&
+    !!document.querySelector('[role="alertdialog"]'), 'Cancelar deve receber o foco inicial.');
+  await page('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await find(() => !document.querySelector('[role="alertdialog"]') &&
+    document.activeElement?.textContent === 'Excluir turma', 'Fechar deve devolver o foco ao botão de exclusão.');
 });

@@ -1,3 +1,4 @@
+import { Button, Alert, Badge } from '../../ui';
 import { isStation, type StationId } from '../../../content/station-content';
 import { stationLabels } from '../../../content/teacher-labels';
 import type { Status } from '../../../api/contracts';
@@ -28,7 +29,7 @@ export function ClassDashboard({ classId, name }: { classId: number; name: strin
   return <section aria-labelledby="class-name">
     <h2 id="class-name">{name}</h2>
     {offline && <p role="status">{summary ? 'Conexão interrompida. Exibindo a última atualização da turma.' : 'Conexão interrompida. Tentando carregar a turma.'}</p>}
-    {error && <p role="alert">{error}</p>}
+    {error && <Alert>{error}</Alert>}
     {!summary && !offline && <p role="status">Carregando turma…</p>}
     {summary && <>
       <p>Código de inscrição da turma <code>{summary.joinCode}</code></p>
@@ -46,7 +47,7 @@ export function ClassDashboard({ classId, name }: { classId: number; name: strin
           {summary.participants.map((student) => <article key={student.id} className={styles['story']}>
             <h4>{student.name} · Distrito {student.district}</h4>
             <p>Código individual <code>{student.code}</code></p>
-            <p>Cena atual · {isStation(student.scene) ? stationLabels[student.scene] : sceneLabels[student.scene]}</p>
+            <p>Cena atual · <Badge>{isStation(student.scene) ? stationLabels[student.scene] : sceneLabels[student.scene]}</Badge></p>
             <p>Convite de Ampert · {student.ampertChoice === 'accept' ? 'Aceitou' : student.ampertChoice === 'decline' ? 'Recusou' : 'Sem escolha registrada'}</p>
             <ul aria-label="Atributos">
               {student.attributes.map((value, index) => <li key={attributeLabels[index]}>{attributeLabels[index]} <strong>{value}</strong></li>)}
@@ -55,7 +56,7 @@ export function ClassDashboard({ classId, name }: { classId: number; name: strin
               <h5>{stationLabels[station]}</h5>
               <p>{available ? statusLabels[status] : 'Histórico anterior à divisão por distrito'}{status !== 'encounter' && ' · ' + decision(station, status)}</p>
               {available && id !== undefined && (status === 'approved' || status === 'escaped') &&
-                <button disabled={busy || offline} onClick={() => void review(station, id, 'reopen')}>Reabrir {stationLabels[station]}</button>}
+                <Button disabled={busy || offline} onClick={() => void review(station, id, 'reopen')}>Reabrir {stationLabels[station]}</Button>}
               {history.length > 0 && <details>
                 <summary>Histórico · {history.length} {history.length === 1 ? 'tentativa' : 'tentativas'}</summary>
                 <ol>

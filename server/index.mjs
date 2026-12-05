@@ -52,7 +52,7 @@ if (process.argv.includes('--dev')) {
     publicDir: false,
     server: {
       middlewareMode: true,
-      allowedHosts: ['5d3a-2804-2c14-39-8580-c846-2713-378e-cd0c.ngrok-free.app'],
+      allowedHosts: ['.ngrok-free.app'],
       fs: { allow: ['src', 'shared', 'index.html', 'node_modules', 'package.json'].map((path) => resolve(path)) },
     },
     appType: 'spa',

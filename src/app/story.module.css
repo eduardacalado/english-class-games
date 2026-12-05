@@ -4,6 +4,7 @@ main.story-screen {
   padding: 0;
 }
 .story-screen > .story {
+  container-type: inline-size;
   --scene-padding: clamp(1.25rem, 5vw, 3.5rem);
   flex: 1;
   min-width: 0;
@@ -27,15 +28,14 @@ main.story-screen {
   padding: clamp(1.25rem, 5vw, 3.5rem);
   border: 1px solid #705444;
   border-radius: .5rem;
-  background: linear-gradient(140deg, #302526, #201b20);
+  background: var(--background);
   overflow-wrap: anywhere;
 }
-.story--intro { background: linear-gradient(140deg, #492327, #221719); }
 .story h1 { margin: .3em 0; font-size: clamp(2.2rem, 7vw, 4.8rem); line-height: 1.05; }
 .story p { max-width: 42ch; line-height: 1.5; }
 .story-kicker { color: #efd098; letter-spacing: .08em; }
 .story-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 33%); gap: 1.5rem; align-items: center; }
-.story-split img { display: block; max-width: 100%; max-height: 21rem; margin-inline: auto; object-fit: contain; }
+.story-split img { display: block; max-width: 100%; max-height: min(53dvh, 44cqw); margin-inline: auto; object-fit: contain; }
 .story-banner { width: min(100%, 11rem); }
 .story-screen:has(> .story--ampert-reward) {
   height: 100dvh;
@@ -110,7 +110,7 @@ main.story-screen {
 @media (max-width: 36rem) {
   .story-split, .ampert-reward { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .ampert-reward { grid-template-rows: auto minmax(4rem, 1fr); }
-  .story-split img { max-height: 10rem; }
+  .story-split img { max-height: min(36dvh, 64cqw); }
   .story-split .story-banner { max-height: 7rem; }
 }
 
@@ -139,7 +139,7 @@ main.story-screen {
   z-index: 1;
   padding: max(.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     .5rem max(1rem, env(safe-area-inset-left));
-  background: #221719;
+  background: var(--wine);
 }
 
 .student-menu summary {
@@ -157,7 +157,7 @@ main.story-screen {
   padding: 1rem 1rem 1rem max(1rem, env(safe-area-inset-left));
   border: 1px solid #705444;
   border-radius: 0 0 .5rem 0;
-  background: #302526;
+  background: var(--card);
   box-shadow: 0 .75rem 1.5rem #130d1080;
 }
 
@@ -172,7 +172,7 @@ main.story-screen {
 }
 
 .teacher-access:hover {
-  background: #302526;
+  background: var(--card);
 }
 
 
@@ -181,10 +181,25 @@ main.story-screen {
 }
 
 .story-split.portrait-split img {
-  max-height: min(32rem, 65dvh);
+  max-height: min(65dvh, 43cqw);
 }
 
 @media (max-width: 36rem) {
   .story-split.portrait-split { grid-template-columns: minmax(0, 1fr); }
-  .story-split.portrait-split img { max-height: min(15rem, 40dvh); }
+  .story-split.portrait-split img { max-height: min(40dvh, 72cqw); }
+}
+
+.story-split img { width: 100%; }
+.story-split .story-banner { width: min(100%, 19cqw); }
+.story-split .district-crest { width: min(100%, 26cqw); }
+.story-split .mentor-portrait { max-height: min(65dvh, 43cqw); }
+.story--training { background: var(--background); }
+.story--training::before {
+  background: linear-gradient(90deg, #000e, #0009 58%, #0002);
+}
+.story-screen .story-split > div { min-width: 0; }
+@media (max-width: 36rem) {
+  .story-split .story-banner { width: min(100%, 40cqw); }
+  .story-split .district-crest { width: min(100%, 46cqw); }
+  .story-split .mentor-portrait { max-height: min(40dvh, 72cqw); }
 }

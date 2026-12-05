@@ -1,3 +1,4 @@
+import { Button } from '../../ui';
 import { stationContent } from '../../../content/station-content';
 import { stationLabels } from '../../../content/teacher-labels';
 import type { Review, ReviewAction } from '../../../api/contracts';
@@ -17,9 +18,9 @@ export function StationReview({ item, busy, onReview }: {
       <li key={items[index]}>{items[index]} <strong>{answer}</strong>{item.answerKey && <small> · Gabarito: {item.answerKey[index]}</small>}</li>
     )}</ol>}
     <div className={styles['story-actions']}>
-      {item.submission === 'written' && <button disabled={busy} onClick={() => onReview('written')}>Aprovar por escrito</button>}
-      <button disabled={busy} onClick={() => onReview('oral')}>Aprovar oralmente</button>
-      <button disabled={busy} onClick={() => onReview('return')}>Devolver para correção</button>
+      {item.submission === 'written' && <Button disabled={busy} onClick={() => onReview('written')}>Aprovar por escrito</Button>}
+      <Button disabled={busy} onClick={() => onReview('oral')}>Aprovar oralmente</Button>
+      <Button disabled={busy} onClick={() => onReview('return')}>Devolver para correção</Button>
     </div>
   </article>;
 }

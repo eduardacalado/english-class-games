@@ -17,6 +17,13 @@ Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, co
 | 08 Artes e mobile | Concluída |
 | 09 Entrega de aula | Ensaio local concluído. Celular físico e túnel real pendentes. |
 
+## Tema e escala das artes
+
+- `src/components/ui/` e `src/app/theme.css` integram componentes no padrão shadcn/ui, Tailwind e o diálogo Radix. A interface usa vinho, ouro e azul sobre fundo preto nas telas sem arte. Entradas, cadastro, lista de turmas, painel e controles do aluno usam o tema.
+- `src/app/story.module.css` usa limites fluidos para retratos e ilustrações. Preserva os fundos da sala e da entrevista e o recorte da recompensa do Distrito 9.
+- `npm test` passou (24/24). `npm run test:visual` passou com build de produção e `git diff --check` passou. O Chrome mediu o crescimento do retrato entre 1440 × 900 e 1920 × 1080 e verificou o painel nas quatro dimensões, a retomada da entrevista e o retorno de foco após fechar a confirmação de exclusão.
+- A suíte HTTP cobre isolamento de sessões, revisão, bônus e retomada após reinício. O ensaio visual alternou sessões na mesma janela. A próxima verificação em ambiente de aula é o aceite em celular físico por HTTPS.
+
 ## Checkpoint da última sessão
 
 - `README.md` documenta a instalação, o modo de aula, a porta efetiva do ngrok, a criação e retomada de turmas e um exemplo de nova cena ligado ao fluxo real. `.env.example` deixa a senha da professora em branco para configuração local.
@@ -136,3 +143,13 @@ Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, co
 
 - `src/components/student/StationEncounter/index.tsx` aplica aos encontros e resultados de Panache, Maritte e Silka o mesmo layout de retrato ampliado da entrevista, definido em `src/app/story.module.css`.
 - `scripts/visual-smoke.mjs` confirma a altura ampliada do retrato de Maritte em 320 × 640 e 1440 × 900. Os 24 testes, o build, o ensaio visual no Chrome e `git diff --check` passaram. O aceite em celular físico por HTTPS segue pendente.
+
+## Domínio do ngrok no Vite
+
+- `server/index.mjs` autoriza o domínio informado em `server.allowedHosts` ao iniciar o Vite. O teste HTTP inicia o Express com Vite e confirma resposta 200 para esse host e 403 para outro subdomínio do ngrok.
+- Os 25 testes e o build passaram. O teste foi local com cabeçalho Host, sem abrir túnel. O próximo aceite de ambiente é verificar o endereço HTTPS em celular físico.
+
+## Subdomínios do ngrok no desenvolvimento
+
+- `server/index.mjs` aceita os subdomínios de `ngrok-free.app` na configuração do Vite. `tests/integration/session-http.test.mjs` verifica as duas entradas com o domínio informado, com outro subdomínio e com um domínio externo.
+- Os 25 testes e o build passaram. As requisições de aceite foram locais. Para conferir o túnel em uso, reiniciar o processo de desenvolvimento e abrir as duas entradas pela URL HTTPS ativa.

@@ -1,7 +1,9 @@
+@import "./theme.css";
+
 :root {
-  font-family: Georgia, serif;
-  color: #faf4e7;
-  background: #181414;
+  font-family: system-ui, sans-serif;
+  color: var(--foreground);
+  background: var(--background);
   color-scheme: dark;
 }
 
@@ -17,21 +19,12 @@ main {
     max(var(--page-padding), env(safe-area-inset-left));
 }
 button, input, select { font: inherit; }
-button {
-  min-height: 2.75rem;
-  padding: .5rem .9rem;
-  border: 1px solid #d2a75e;
-  border-radius: .3rem;
-  color: #21150d;
-  background: #e9c587;
-  cursor: pointer;
-}
 button:disabled { opacity: .65; cursor: wait; }
-input, select { min-height: 2.75rem; max-width: 100%; padding: .5rem; }
+h1, h2, h3 { font-family: Georgia, serif; }
 :where(button, input, select, a, summary, [tabindex]):focus-visible {
-  outline: 2px solid #faf4e7;
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
-a { color: #f0cb90; }
+a { color: var(--primary); }
 nav { margin-block-start: 1rem; }
 nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }

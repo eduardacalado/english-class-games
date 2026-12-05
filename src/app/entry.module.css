@@ -1,0 +1,41 @@
+.entry {
+  display: grid;
+  place-content: center;
+  grid-template-columns: minmax(0, 29rem);
+  gap: 1rem;
+}
+.entryCard { background: var(--wine); }
+.entryCard h1 { margin: 0 0 1.25rem; }
+.entryCard form, .entryCard label { display: grid; gap: .65rem; }
+.entryCard form { gap: 1rem; }
+.entryCard nav { margin-block-start: 1rem; }
+.teacher {
+  max-width: 96rem;
+  margin-inline: auto;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: 1rem;
+  margin-block-end: 1.5rem;
+  border-radius: var(--radius);
+  background: var(--wine);
+}
+.classes { display: grid; gap: 1rem; }
+.classes > button { justify-self: start; }
+.classes form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.classes label { display: grid; gap: .5rem; }
+.classList { display: grid; gap: .75rem; padding: 0; list-style: none; }
+.classList li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}

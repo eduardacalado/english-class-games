@@ -1,3 +1,4 @@
+import { Button, Input, Label, Alert } from '../../ui';
 import { Choices } from '../../shared/Choices';
 import { Dialogue } from '../../shared/Dialogue';
 import type { StationId } from '../../../content/station-content';
@@ -33,15 +34,15 @@ export function StationEncounter({ station, onBack, navigating }: {
       <form key={state.id} className={styles['station-form']} onSubmit={(event) => submit(event, state.id)}>
         {!state.materialPending && <ol type="a">
           {items.map((item, index) => <li key={item}>
-            <label>{item}<input name={'answer-' + index} defaultValue={state.answers[index] ?? ''}
-              required maxLength={120} disabled={busy} /></label>
+            <Label>{item}<Input name={'answer-' + index} defaultValue={state.answers[index] ?? ''}
+              required maxLength={120} disabled={busy} /></Label>
           </li>)}
         </ol>}
         <div className={styles['story-actions']}>
-          {!state.materialPending && <button disabled={busy}>Submit answers</button>}
-          <button type="button" disabled={busy} onClick={() => void update('/submit', {
+          {!state.materialPending && <Button disabled={busy}>Submit answers</Button>}
+          <Button type="button" disabled={busy} onClick={() => void update('/submit', {
             attemptId: state.id, submission: 'oral' satisfies Submission, answers: [],
-          })}>Ask for oral review</button>
+          })}>Ask for oral review</Button>
         </div>
       </form>
     </>}
@@ -56,6 +57,6 @@ export function StationEncounter({ station, onBack, navigating }: {
       <img src={portraits[state.status]} alt="" />
     </div>}
     {offline && <p role="status">{state ? 'Connection interrupted. Showing your last saved progress.' : 'Connection interrupted. Trying to load the station.'}</p>}
-    {error && <p role="alert">{error}</p>}
+    {error && <Alert>{error}</Alert>}
   </>;
 }
