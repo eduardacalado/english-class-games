@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from '@jest/globals';
-import { drawInterview, interviewQuestions } from '../../server/domain/interview.mjs';
+import { drawInterview, interviewQuestions } from '../../src/server/domain/interview.mjs';
 
 test('sorteia cinco perguntas distintas do banco de 15 do distrito', () => {
   for (const district of [4, 7, 9]) {

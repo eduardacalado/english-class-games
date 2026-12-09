@@ -1,10 +1,10 @@
-import type { ProfileId } from '../api/contracts';
-import assetDistrict4 from '../assets/district-4.webp';
-import assetMags from '../assets/mags.webp';
-import assetDistrict7 from '../assets/district-7.webp';
-import assetWiress from '../assets/wiress.webp';
-import assetDistrict9 from '../assets/district-9.webp';
-import assetBeetee from '../assets/beetee.webp';
+import type { ProfileId } from '@/http/contracts';
+import assetDistrict4 from '@/assets/district-4.webp';
+import assetMags from '@/assets/mags.webp';
+import assetDistrict7 from '@/assets/district-7.webp';
+import assetWiress from '@/assets/wiress.webp';
+import assetDistrict9 from '@/assets/district-9.webp';
+import assetBeetee from '@/assets/beetee.webp';
 import baseAttributes from '../../shared/tribute-attributes.json';
 
 export const attributeLabels = ['Swimming', 'Physical strength', 'Combat', 'Speed', 'Camouflage'] as const;

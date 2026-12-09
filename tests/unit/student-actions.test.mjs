@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from '@jest/globals';
-import { studentActions } from '../../server/application/student-actions.mjs';
+import { studentActions } from '../../src/server/application/student-actions.mjs';
 
 test('impede sair da sala antes da conclusão e resolve a transição de uma sessão desatualizada', () => {
   const session = { participant_id: 7, profileId: 'sthefanie', scene: 'training-room' };

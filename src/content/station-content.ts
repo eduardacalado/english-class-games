@@ -1,13 +1,13 @@
-import { stationIds, type StationId } from '../api/contracts';
-import assetPanacheEncounter from '../assets/panache-encounter.webp';
-import assetPanacheApproved from '../assets/panache-approved.webp';
-import assetPanacheEscaped from '../assets/panache-escaped.webp';
-import assetSilkaEncounter from '../assets/silka-encounter.webp';
-import assetSilkaApproved from '../assets/silka-approved.webp';
-import assetSilkaEscaped from '../assets/silka-escaped.webp';
-import assetMaritteEncounter from '../assets/maritte-encounter.webp';
-import assetMaritteApproved from '../assets/maritte-approved.webp';
-import assetMaritteEscaped from '../assets/maritte-escaped.webp';
+import { stationIds, type StationId } from '@/http/contracts';
+import assetPanacheEncounter from '@/assets/panache-encounter.webp';
+import assetPanacheApproved from '@/assets/panache-approved.webp';
+import assetPanacheEscaped from '@/assets/panache-escaped.webp';
+import assetSilkaEncounter from '@/assets/silka-encounter.webp';
+import assetSilkaApproved from '@/assets/silka-approved.webp';
+import assetSilkaEscaped from '@/assets/silka-escaped.webp';
+import assetMaritteEncounter from '@/assets/maritte-encounter.webp';
+import assetMaritteApproved from '@/assets/maritte-approved.webp';
+import assetMaritteEscaped from '@/assets/maritte-escaped.webp';
 export const ordinalItems = [
   'January is the _____ (1st) month of the year.',
   'My classroom is on the _____ (2nd) floor.',

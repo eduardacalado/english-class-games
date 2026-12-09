@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from '@jest/globals';
-import { stationRules } from '../../server/domain/station-rules.mjs';
+import { stationRules } from '../../src/server/domain/station-rules.mjs';
 
 const inventoryUrl = new URL('../../referencias/INVENTARIO.md', import.meta.url);
 const indexUrl = new URL('../../referencias/assets/INDICE.md', import.meta.url);

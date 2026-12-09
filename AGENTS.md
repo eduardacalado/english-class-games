@@ -21,8 +21,8 @@ Mantenha a interface do aluno em inglês e o painel da professora em português.
 
 ## Estrutura
 
-- `app/` reúne as rotas do App Router. `src/screens/` reúne as telas. `src/components/` agrupa componentes de aluno, professora e compartilhados. `src/api/` concentra contratos e operações HTTP. `src/content/` guarda conteúdo público e `src/assets/` guarda as artes usadas no jogo. Os atributos iniciais ficam em `shared/tribute-attributes.json`.
-- `app/api/` recebe requisições. `server/transport/` adapta o contrato HTTP, `server/application/` coordena operações do jogo, `server/domain/` concentra regras puras e `server/infrastructure/` lida com SQLite.
+- `src/app/` reúne as rotas do App Router. Componentes exclusivos ficam em `_components/` da rota ou do grupo que os usa. `src/components/` reúne componentes compartilhados, `src/hooks/` guarda hooks compartilhados e `src/styles/` guarda os estilos compartilhados. `src/http/` concentra contratos e operações HTTP do cliente. `src/content/` guarda conteúdo público e `src/assets/` guarda as artes usadas no jogo. Os atributos iniciais ficam em `shared/tribute-attributes.json`.
+- `src/app/api/` recebe requisições. `src/server/transport/` adapta o contrato HTTP, `src/server/application/` coordena operações do jogo, `src/server/domain/` concentra regras puras e `src/server/infrastructure/` lida com SQLite.
 - `tests/` agrupa testes unitários, de integração, de arquitetura e de referências no Jest. `e2e/` reúne os cenários Playwright. Use SQLite temporário ou em memória e dados fictícios.
 - `referencias/` guarda o PDF e as artes de referência. Use HTML para enunciados, formulários, falas e botões, e CSS para os gráficos. Mantenha gabaritos da professora fora das respostas da API do aluno.
 - `README.md` e `.env.example` descrevem o ambiente local. Em modo de aula, o Next.js serve a aplicação compilada e a API pela mesma origem.
@@ -30,7 +30,7 @@ Mantenha a interface do aluno em inglês e o painel da professora em português.
 ## Regras de código
 
 - Organize cada página ou componente em uma pasta com `index.tsx` para JSX e composição e `style.ts` para expor as classes do CSS Module. Use `useNome.ts` quando houver estado, efeitos ou coordenação de eventos. Coloque regras puras em funções independentes do React.
-- Mantenha a apresentação dependente de propriedades e concentre as chamadas ao servidor em `src/api/`. Use tipos explícitos nos contratos, preserve HTML semântico e confira foco, teclado e layouts estreitos.
+- Mantenha a apresentação dependente de propriedades e concentre as chamadas ao servidor em `src/http/`. Use tipos explícitos nos contratos, preserve HTML semântico e confira foco, teclado e layouts estreitos.
 - Mantenha o domínio independente de Next.js e SQLite. Passe as dependências de persistência aos casos de uso. Preserve as transações e obtenha a identidade pela sessão autenticada. Valide transições, permissões e recompensas no servidor e preserve dados existentes ao migrar.
 - Dê nomes que expressem responsabilidade e extraia módulos quando houver uma fronteira clara ou reutilização real. Prefira funções pequenas e dependências explícitas.
 

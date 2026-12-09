@@ -1,5 +1,5 @@
 import { expect, jest, test } from '@jest/globals';
-import { stationReviews } from '../../server/application/reviews.mjs';
+import { stationReviews } from '../../src/server/application/reviews.mjs';
 
 test('reviews only affect attempts assigned to the requested station and class', () => {
   const station = { id: 'axe', review: jest.fn(() => true), reopen: jest.fn(() => true) };

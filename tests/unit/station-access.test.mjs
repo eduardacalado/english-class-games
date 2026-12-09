@@ -1,5 +1,5 @@
 import { expect, test } from '@jest/globals';
-import { stationAccess } from '../../server/application/station-access.mjs';
+import { stationAccess } from '../../src/server/application/station-access.mjs';
 
 test('a student can only access the station assigned to their profile', () => {
   const axe = { id: 'axe' };

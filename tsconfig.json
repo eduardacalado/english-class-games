@@ -20,12 +20,16 @@
       {
         "name": "next"
       }
-    ]
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    }
   },
   "include": [
     "next-env.d.ts",
     "src",
-    "app",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],

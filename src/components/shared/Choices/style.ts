@@ -1,3 +1,3 @@
-import styles from '../../../app/story.module.css';
+import styles from '@/styles/story.module.css';
 
 export { styles };

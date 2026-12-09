@@ -1,4 +1,4 @@
-import { interviewQuestions } from '../../server/domain/interview.mjs';
+import { interviewQuestions } from '../../src/server/domain/interview.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { afterEach, expect, test } from '@jest/globals';
 
-import { classStore, openDatabase } from '../../server/infrastructure/class-store.mjs';
+import { classStore, openDatabase } from '../../src/server/infrastructure/class-store.mjs';
 
 const cleanups = [];
 afterEach(async () => {
@@ -652,7 +652,7 @@ test('Next serves the student and teacher URLs and API from the same origin', as
     const language = path.startsWith('/professora') ? 'pt-BR' : 'en';
     assert.ok((await response.text()).includes('<html lang="' + language + '">'), path);
   }
-  for (const path of ['/.env', '/data/class.sqlite', '/server/domain/station-rules.mjs']) {
+  for (const path of ['/.env', '/data/class.sqlite', '/src/server/domain/station-rules.mjs']) {
     const response = await fetch(server.address + path);
     assert.equal(response.status, 404, path);
   }

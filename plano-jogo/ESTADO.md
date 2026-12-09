@@ -1,9 +1,9 @@
 # Retomada do projeto
 
 Retomar em: etapas/10-migracao-next.md
-Estado: migração para Next.js concluída e validada localmente.
-Última evidência: 33 testes Jest, dois cenários Playwright, build de produção e instalação limpa passaram.
-Próxima ação concreta: no ambiente da aula, use a porta mostrada por `npm start` para abrir as duas entradas por HTTPS do ngrok e conferir as artes e a retomada em celular físico.
+Estado: migração para Next.js concluída, com aceite em celular físico confirmado pela usuária.
+Última evidência: a organização em `src/app/` passou nos 33 testes Jest, no build e nos dois cenários Playwright. O aceite HTTPS em celular físico foi confirmado antes dessa reorganização.
+Próxima ação concreta: para a próxima aula, iniciar o servidor com o banco da turma e abrir o túnel HTTPS seguindo o README.
 
 | Etapa | Estado |
 |---|---|
@@ -15,8 +15,15 @@ Próxima ação concreta: no ambiente da aula, use a porta mostrada por `npm sta
 | 06 Ampert e saída | Concluída |
 | 07 Painel e correções | Concluída |
 | 08 Artes e mobile | Concluída |
-| 09 Entrega de aula | Ensaio local concluído. Celular físico e túnel real pendentes. |
-| 10 Migração para Next.js | Concluída localmente. |
+| 09 Entrega de aula | Aceite no celular físico via ngrok confirmado na etapa 10. |
+| 10 Migração para Next.js | Concluída. |
+
+## Organização das pastas do App Router
+
+- `src/app/` reúne as rotas. Os componentes exclusivos ficam em `_components/` da rota ou do grupo que os usa. `src/components/`, `src/hooks/` e `src/styles/` guardam o que é compartilhado. As rotas públicas e os estilos existentes foram preservados.
+- `src/http/` reúne os contratos e as chamadas do navegador. `src/server/` mantém domínio, casos de uso, transporte e SQLite. O alias `@/` aponta para `src/` e o teste de arquitetura verifica os imports entre as camadas.
+
+- A reorganização passou em `npm test` (33 testes), no build de produção, em `npm run typecheck`, nos dois cenários do Playwright com Chromium e em `git diff --check`.
 
 ## Migração para Next.js
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, expect, test } from '@jest/globals';
 
-import { classStore, openDatabase } from '../../server/infrastructure/class-store.mjs';
+import { classStore, openDatabase } from '../../src/server/infrastructure/class-store.mjs';
 
 const cleanups = [];
 afterEach(async () => {

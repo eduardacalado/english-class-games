@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, jest, test } from '@jest/globals';
-import { sessions, sessionLifetime, sessionAccess } from '../../server/application/sessions.mjs';
+import { sessions, sessionLifetime, sessionAccess } from '../../src/server/application/sessions.mjs';
 
 test('login replaces the previous session only after authenticating', () => {
   const store = {

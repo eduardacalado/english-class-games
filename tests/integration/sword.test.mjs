@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from '@jest/globals';
 
-import { classStore, openDatabase } from '../../server/infrastructure/class-store.mjs';
-import { stationStore } from '../../server/infrastructure/station-store.mjs';
-import { validSubmission as validSwordSubmission } from '../../server/domain/station-rules.mjs';
+import { classStore, openDatabase } from '../../src/server/infrastructure/class-store.mjs';
+import { stationStore } from '../../src/server/infrastructure/station-store.mjs';
+import { validSubmission as validSwordSubmission } from '../../src/server/domain/station-rules.mjs';
 
 const cleanups = [];
 afterEach(async () => {

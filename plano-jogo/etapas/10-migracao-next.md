@@ -44,7 +44,7 @@ O Playwright passou com a API do Next, incluindo o ensaio com professora e três
 
 Se houver regressão, use a revisão de referência depois de validar uma cópia do banco atual com o servidor anterior. Restaure o backup apenas quando precisar recuperar dados.
 
-O aceite em celular físico via HTTPS do ngrok segue pendente no ambiente da aula.
+O aceite em celular físico via HTTPS do ngrok foi confirmado após o commit.
 
 ## Verificação final
 
@@ -57,3 +57,10 @@ O aceite em celular físico via HTTPS do ngrok segue pendente no ambiente da aul
 | `npm ci --no-audit --no-fund` e `npm run build` | Passaram em cópia limpa com Node 20.19.2 e sem `.env` da aula. |
 | `git diff --check` | Passou. |
 | `npm audit --omit=dev` | Zero apontamentos em produção. A auditoria completa sinalizou 18 ocorrências moderadas na árvore de dependências de desenvolvimento do Jest. |
+
+
+## Ensaio HTTPS após o commit
+
+O commit `2b3eb65` passou no hook com 33 testes Jest e build de produção. O ngrok encaminhou o Next para um banco temporário com dados fictícios. Pelo túnel HTTPS, a verificação confirmou as cinco rotas, cookies `Secure` e a persistência da cena pela API. Em Chromium com viewport móvel, o aluno entrou por código e recuperou a cena com a imagem do distrito após recarregar. A professora entrou por link direto e recuperou a turma após recarregar.
+
+A usuária confirmou o aceite no celular físico depois de receber os acessos de teste. O túnel temporário foi encerrado após a confirmação.
