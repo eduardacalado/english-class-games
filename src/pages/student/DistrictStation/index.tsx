@@ -1,12 +1,12 @@
-import { Button, Input, Label, Alert } from '../../ui';
-import { Choices } from '../../shared/Choices';
-import { Dialogue } from '../../shared/Dialogue';
+import { Button, Input, Label, Alert } from '../../../components/ui';
+import { Choices } from '../../../components/shared/Choices';
+import { Dialogue } from '../../../components/shared/Dialogue';
 import type { StationId } from '../../../content/station-content';
 import type { Submission } from '../../../api/contracts';
 import { useStationEncounter } from './useStationEncounter';
 import { styles } from './style';
 
-export function StationEncounter({ station, onBack, navigating }: {
+export function DistrictStation({ station, onBack, navigating }: {
   station: StationId;
   onBack: () => Promise<void>;
   navigating: boolean;

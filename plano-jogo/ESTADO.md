@@ -2,7 +2,7 @@
 
 Retomar em: etapas/09-entrega.md
 Estado: preparação e ensaio local da aula concluídos. Validação no ambiente da aula pendente.
-Última evidência: 23 testes e build passaram. O Chrome confirmou que a recompensa do Distrito 9 cabe na área visível em 320 × 640 e 1440 × 900.
+Última evidência: os 25 testes, o build e o ensaio no Chrome passaram após a reorganização das telas.
 Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, confirmar a URL HTTPS do ngrok em um celular físico quando houver autorização para abrir o túnel. Usar a porta anunciada por npm start e seguir a seção de acesso pela internet do README.
 
 | Etapa | Estado |
@@ -16,6 +16,12 @@ Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, co
 | 07 Painel e correções | Concluída |
 | 08 Artes e mobile | Concluída |
 | 09 Entrega de aula | Ensaio local concluído. Celular físico e túnel real pendentes. |
+
+## Organização das telas
+
+- `src/main.tsx` usa as entradas em `src/pages/student/` e `src/pages/teacher/`. O fluxo do aluno organiza acesso, inscrição e cenas em pastas próprias. O fluxo da professora separa o login, a lista de turmas e o painel. O `README.md` aponta para os novos caminhos.
+- `npm test` passou (25/25). `npm run test:visual` passou com o build de produção e verificou também a retomada da ficha após recarregar e o foco no título da cena do mentor.
+- O próximo aceite continua sendo abrir as duas entradas em celular físico pela URL HTTPS do ngrok no ambiente da aula.
 
 ## Tema e escala das artes
 

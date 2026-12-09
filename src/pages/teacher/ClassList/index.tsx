@@ -1,11 +1,11 @@
 import layout from '../../../app/entry.module.css';
-import { Button, Input, Label, Alert, Card, AlertDialog, AlertDialogTrigger, AlertDialogCancel, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from '../../ui';
+import { Button, Input, Label, Alert, Card, AlertDialog, AlertDialogTrigger, AlertDialogCancel, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from '../../../components/ui';
 import { ClassDashboard } from '../ClassDashboard';
-import { useTeacherClasses } from './useTeacherClasses';
+import { useClassList } from './useClassList';
 import { styles } from './style';
 
-export function TeacherClasses() {
-  const { classes, current, confirmDelete, setConfirmDelete, notice, error, busy, remove, create, resume } = useTeacherClasses();
+export function ClassList() {
+  const { classes, current, confirmDelete, setConfirmDelete, notice, error, busy, remove, create, resume } = useClassList();
   return <div className={layout.classes}>
     <h1>Turmas</h1>
     <Card>

@@ -1,8 +1,8 @@
-import { Button, Alert, Badge } from '../../ui';
+import { Button, Alert, Badge } from '../../../components/ui';
 import { isStation, type StationId } from '../../../content/station-content';
 import { stationLabels } from '../../../content/teacher-labels';
 import type { Status } from '../../../api/contracts';
-import { StationReview } from '../StationReview';
+import { StationReview } from '../../../components/teacher/StationReview';
 import { useClassDashboard } from './useClassDashboard';
 import { styles } from './style';
 

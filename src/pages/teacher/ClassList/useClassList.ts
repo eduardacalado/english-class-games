@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { listClasses, deleteClass, createClass, getClass } from '../../../api/operations';
 import type { Classroom } from '../../../api/contracts';
 
-export function useTeacherClasses() {
+export function useClassList() {
   const [classes, setClasses] = useState<Classroom[]>([]);
   const [current, setCurrent] = useState<Classroom>();
   const [confirmDelete, setConfirmDelete] = useState<number>();

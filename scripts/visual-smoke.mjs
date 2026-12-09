@@ -132,8 +132,12 @@ test('artes, recompensa de Ampert e navegação entre as entradas', { timeout: 4
   await checkImage('[data-scene="district"] img', 'district-4');
   await click('View your tribute profile');
   await checkImage('[data-scene="profile"] img', 'district-4');
+  await page('Page.reload');
+  await checkImage('[data-scene="profile"] img', 'district-4');
   await click('Meet your mentor');
   await checkImage('[data-scene="mentor"] img', 'mags');
+  await find(() => document.activeElement === document.querySelector('[data-scene="mentor"] h1'),
+    'O título da cena do mentor deveria receber foco após a transição.');
   await click('Enter the training room');
 
   async function backgroundPixels(width, height) {
