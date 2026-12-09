@@ -21,6 +21,10 @@ export function Button({ variant, className, ...props }: ComponentProps<'button'
   return <button className={cn(buttonVariants({ variant }), className)} {...props} />;
 }
 
+export function ButtonLink({ className, ...props }: ComponentProps<'a'>) {
+  return <a className={cn(buttonVariants({ variant: 'secondary' }), 'no-underline', className)} {...props} />;
+}
+
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={twMerge('ui-input', className)} {...props} />;
 }

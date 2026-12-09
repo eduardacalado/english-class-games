@@ -1,9 +1,9 @@
 # Retomada do projeto
 
-Retomar em: etapas/09-entrega.md
-Estado: preparação e ensaio local da aula concluídos. Validação no ambiente da aula pendente.
-Última evidência: os 25 testes, o build e o ensaio no Chrome passaram após a reorganização das telas.
-Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, confirmar a URL HTTPS do ngrok em um celular físico quando houver autorização para abrir o túnel. Usar a porta anunciada por npm start e seguir a seção de acesso pela internet do README.
+Retomar em: etapas/10-migracao-next.md
+Estado: migração para Next.js concluída e validada localmente.
+Última evidência: 33 testes Jest, dois cenários Playwright, build de produção e instalação limpa passaram.
+Próxima ação concreta: no ambiente da aula, use a porta mostrada por `npm start` para abrir as duas entradas por HTTPS do ngrok e conferir as artes e a retomada em celular físico.
 
 | Etapa | Estado |
 |---|---|
@@ -16,6 +16,14 @@ Próxima ação concreta: na verificação de aceite de etapas/09-entrega.md, co
 | 07 Painel e correções | Concluída |
 | 08 Artes e mobile | Concluída |
 | 09 Entrega de aula | Ensaio local concluído. Celular físico e túnel real pendentes. |
+| 10 Migração para Next.js | Concluída localmente. |
+
+## Migração para Next.js
+
+- `app/` contém as cinco rotas do App Router e a entrada da API. `src/screens/` contém as telas de aluno e professora. `server/application/` concentra os casos de uso, `server/transport/` adapta as respostas HTTP e a persistência continua no SQLite.
+- `npm test` passou com 33 testes em 11 suítes Jest. `npm run build`, `npm run typecheck`, `git diff --check` e os dois cenários de `npm run test:e2e` passaram. Uma cópia limpa passou em `npm ci --no-audit --no-fund` e `npm run build`. O modo de desenvolvimento respondeu à página e à API.
+- O backup `data/pre-next-20261209-133647.sqlite` passou na verificação de integridade. O Express e o Next abriram a mesma cópia, e o Express reconheceu a turma gravada pelo Next na cópia.
+- O checklist, as falhas de adaptação e o ponto de recuperação estão em `etapas/10-migracao-next.md`.
 
 ## Organização das telas
 

@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { ApiError } from '../api/client';
 import type { StudentSession, StoryAction, Session } from '../api/contracts';
 import { getSession, loginSession, registerStudent, progressInterview, chooseAmpert, navigateStation, advanceScene, logoutSession } from '../api/operations';
 
@@ -13,11 +14,10 @@ export function useSession(role: Session['role']) {
   const studentBusy = useRef(false);
   const student = session?.role === 'student' ? session : undefined;
   const [studentOffline, setStudentOffline] = useState(false);
-  const [registering, setRegistering] = useState(false);
-  const scene = student?.scene;
+  const hasActiveSession = session?.role === role;
 
   useEffect(() => {
-    if (!scene || !['training-room', 'ampert', 'ampert-pause', 'training-pause'].includes(scene)) return;
+    if (!hasActiveSession) return;
     let active = true;
     let timer: number;
     async function refresh() {
@@ -25,23 +25,35 @@ export function useSession(role: Session['role']) {
       if (!studentBusy.current) {
         try {
           const updated = await getSession();
-          if (active && request === studentRequest.current && updated.role === 'student') {
-            setStudentOffline(false);
-            setSession((current) => current?.role === 'student' && JSON.stringify(current) !== JSON.stringify(updated)
-              ? updated : current);
+          if (active && request === studentRequest.current) {
+            if (updated.role !== role) setSession(undefined);
+            else if (updated.role === 'student') {
+              setStudentOffline(false);
+              setSession((current) => current?.role === 'student' && JSON.stringify(current) !== JSON.stringify(updated)
+                ? updated : current);
+            }
           }
-        } catch {
-          if (active && request === studentRequest.current) setStudentOffline(true);
+        } catch (error) {
+          if (active && request === studentRequest.current) {
+            if (error instanceof ApiError && error.status === 401) setSession(undefined);
+            else if (role === 'student') setStudentOffline(true);
+          }
         }
       }
       if (active) timer = window.setTimeout(refresh, 1500);
     }
     timer = window.setTimeout(refresh, 1500);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [scene]);
+  }, [hasActiveSession, role]);
 
   useEffect(() => {
-    getSession().then(setSession).catch(() => {}).finally(() => setLoading(false));
+    let active = true;
+    getSession().then((current) => {
+      if (active) setSession(current);
+    }).catch(() => {}).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
   }, []);
 
   function report(error: unknown) {
@@ -74,17 +86,11 @@ export function useSession(role: Session['role']) {
         name: fields.get('name'),
         district: Number(fields.get('district')),
       }));
-      setRegistering(false);
     } catch (error) {
       report(error);
     } finally {
       setBusy(false);
     }
-  }
-
-  function switchEntry() {
-    setError('');
-    setRegistering(!registering);
   }
 
   async function advance(student: StudentSession, destination?: StoryAction) {
@@ -128,5 +134,5 @@ export function useSession(role: Session['role']) {
     }
   }
 
-  return { session, loading, busy, error, student, studentOffline, registering, login, register, switchEntry, advance, logout };
+  return { session, loading, busy, error, student, studentOffline, login, register, advance, logout };
 }

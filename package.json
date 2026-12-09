@@ -1,27 +1,37 @@
 {
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.2.1",
-    "@tailwindcss/vite": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "better-sqlite3": "^11.10.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "express": "^5.3.0",
+    "cookie": "^1.1.1",
+    "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3",
-    "vite": "^6.4.6"
+    "typescript": "^5.9.3"
   },
   "name": "hunger-games-class",
   "scripts": {
-    "dev": "node --env-file=.env server/index.mjs --dev",
-    "build": "tsc && vite build",
-    "start": "node --env-file=.env server/index.mjs",
+    "dev": "node scripts/start-next.mjs --dev",
+    "build": "next build --webpack",
+    "start": "node scripts/start-next.mjs",
     "typecheck": "tsc",
-    "test": "node --test",
-    "test:visual": "npm run build && node scripts/visual-smoke.mjs"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "test:e2e": "npm run build && playwright test",
+    "pretest": "npm run build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^20.19.43",
+    "jest": "^30.5.2"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
   }
 }

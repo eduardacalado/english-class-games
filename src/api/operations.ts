@@ -1,6 +1,5 @@
 import { api } from './client';
-import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice } from './contracts';
-import type { StationId } from '../content/station-content';
+import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId } from './contracts';
 
 const classPath = (id: number) => '/admin/classes/' + id;
 const stationPath = (station: StationId) => '/student/' + station;

@@ -1,12 +1,26 @@
 import { drawInterview } from '../domain/interview.mjs';
 import { nextScene, trainingExitScene } from '../domain/progression.mjs';
 
-export function studentActions({ store, classrooms, createSession, profileById, stationProgress, studentSession }) {
+export function studentActions({ store, classrooms, createSession, profileById, profileByDistrict, stationProgress, studentSession }) {
   const registerStudent = store.writeEnrollment((previousHash, joinCode, name, profileId) => {
     const enrollment = classrooms.enroll(joinCode, name, profileId);
     if (enrollment.status !== 'enrolled') return enrollment;
     return { ...enrollment, token: createSession(previousHash, enrollment.id) };
   });
+
+  function enrollStudent(session, previousHash, input) {
+    if (session?.participant_id != null) return { status: 'registered' };
+    const name = typeof input?.name === 'string' ? input.name.trim() : '';
+    const joinCode = typeof input?.joinCode === 'string' ? input.joinCode.trim().toUpperCase() : '';
+    const profile = profileByDistrict.get(input?.district);
+    if (!name || name.length > 100 || !joinCode || !profile) return { status: 'invalid' };
+    const enrollment = registerStudent(previousHash, joinCode, name, profile.id);
+    if (enrollment.status !== 'enrolled') return enrollment;
+    const enrolledSession = studentSession({
+      participant_id: enrollment.id, name, profileId: profile.id, class_name: enrollment.classroom, scene: 'intro',
+    });
+    return { status: 'enrolled', token: enrollment.token, session: enrolledSession };
+  }
 
   function advanceStudent(session, requestedScene) {
     const leavingTraining = session.scene === 'training-room';
@@ -44,5 +58,5 @@ export function studentActions({ store, classrooms, createSession, profileById, 
     }
   }
 
-  return { registerStudent, advanceStudent, answerInvitation, progressInterview };
+  return { enrollStudent, advanceStudent, answerInvitation, progressInterview };
 }

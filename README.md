@@ -4,7 +4,7 @@ Jogo narrativo para aula de inglês. Cada turma recebe até três alunos, com c�
 
 ## Instalação e configuração
 
-Na raiz do projeto, com Node.js 20.18 ou superior e npm, execute os comandos abaixo. Se a sua plataforma precisar compilar o better-sqlite3, instale também as ferramentas do node-gyp.
+Na raiz do projeto, com Node.js 20.19+ ou 22.12+ e npm, execute os comandos abaixo. Se usar nvm, execute `nvm use` para selecionar a versão de `.nvmrc`. Se a sua plataforma precisar compilar o better-sqlite3, instale também as ferramentas do node-gyp.
 
 ```sh
 npm ci
@@ -28,7 +28,7 @@ npm run build
 npm start
 ```
 
-O Express serve a aplicação compilada, as artes e a API `/api` pela mesma origem. O endereço local padrão é `http://127.0.0.1:3000`. Se os celulares acessarem pela rede local, abra o IP do computador que executa o servidor, com a mesma porta. Se a porta estiver ocupada, escolha outra em `PORT`, reinicie e use o endereço exibido no log.
+O Next.js serve a aplicação compilada, as artes e a API `/api` pela mesma origem. O endereço local padrão é `http://127.0.0.1:3000`. Se os celulares acessarem pela rede local, abra o IP do computador que executa o servidor, com a mesma porta. Se a porta estiver ocupada, escolha outra em `PORT`, reinicie e use o endereço exibido no log.
 
 ## Acesso pela internet com ngrok
 
@@ -52,19 +52,38 @@ Use a URL HTTPS indicada pelo ngrok. Para a professora, acrescente `/professora`
 2. Digite o nome da turma, selecione **Criar turma** e compartilhe o **Código de inscrição da turma** que aparece no painel.
 3. Cada aluno abre `/` no próprio dispositivo ou em um perfil separado do navegador, seleciona **Register for the first time** e informa o código da turma, o nome e o distrito. **Save and join** salva o cadastro e abre o jogo.
 4. No painel, entregue a cada aluno o **Código individual** exibido ao lado de seu nome. Nos próximos acessos, o aluno usa esse código no campo **Access code**. Para trocar de aluno no mesmo dispositivo, abra **Menu** e selecione **Sign out** para voltar à tela de login. Abas do mesmo perfil de navegador compartilham a sessão.
-5. No painel, revise primeiro os envios em **Aguardando revisão**. Depois do reinício, abra o painel e selecione **Retomar** ao lado do nome da turma. Os códigos, o progresso e o histórico vêm do mesmo banco SQLite.
+5. No painel, revise primeiro os envios em **Aguardando revisão**. Depois do reinício, abra o endereço da turma em `/professora/turmas/:turmaId` ou selecione **Retomar** na lista. Se a sessão venceu, entre novamente pelo mesmo endereço. Os códigos, o progresso e o histórico vêm do mesmo banco SQLite.
 
 Para remover uma turma, abra-a no painel, selecione **Excluir turma** e confirme em **Excluir definitivamente**. A exclusão apaga os cadastros, respostas, progresso e códigos da turma e invalida as sessões dos seus alunos.
 
 ## Desenvolvimento e próxima cena
 
-Com `.env` configurado, `npm run dev` inicia o Express com Vite para desenvolvimento. Execute `npm test` para os testes, `npm run typecheck` para o TypeScript e `npm run build` antes de usar o modo de aula.
+Com `.env` configurado, `npm run dev` inicia o Next.js em modo de desenvolvimento. Execute `npm test` para compilar o app e rodar o Jest, `npm run typecheck` para verificar o TypeScript e `npm run build` antes de usar o modo de aula. As rotas ficam em `app/`, as telas em `src/screens/` e as operações HTTP do cliente em `src/api/`.
 
-Por exemplo, quando houver roteiro para continuar a pausa do Distrito 4, acrescente `['training-pause', 'after-training']` ao mapa `nextScenes` de `server/domain/progression.mjs`. O endpoint `POST /api/student/advance` já confere a cena salva na sessão e persiste a transição. Em `src/pages/student/StudentStory/index.tsx`, adicione `'after-training'` ao tipo `Scene` em `src/api/contracts.ts`, renderize a nova cena em inglês e use `next('Continue')` na pausa do Distrito 4. Em `src/pages/teacher/ClassDashboard/index.tsx`, adicione o rótulo em português ao mapa `sceneLabels`. Atualize os testes de progressão e HTTP para cobrir o avanço e a retomada da nova cena após recarga.
+Por exemplo, quando houver roteiro para continuar a pausa do Distrito 4, acrescente `['training-pause', 'after-training']` ao mapa `nextScenes` de `server/domain/progression.mjs`. O endpoint `POST /api/student/advance` já confere a cena salva na sessão e persiste a transição. Em `src/screens/student/StudentStory/index.tsx`, adicione `'after-training'` ao tipo `Scene` em `src/api/contracts.ts`, renderize a nova cena em inglês e use `next('Continue')` na pausa do Distrito 4. Em `src/screens/teacher/ClassDashboard/index.tsx`, adicione o rótulo em português ao mapa `sceneLabels`. Atualize os testes de progressão e HTTP para cobrir o avanço e a retomada da nova cena após recarga.
 
-## Teste das imagens no navegador
+## Testes no navegador
 
-Execute `npm run test:visual` com o Google Chrome instalado. Para usar outro executável Chromium, defina `CHROME_BIN` com o caminho dele. O comando compila e abre a aplicação com um banco temporário. Ele verifica as artes da jornada do Distrito 4 e compara capturas com o fundo visível e oculto na sala e no formulário do Tridente, em tamanho de celular e desktop.
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+O Playwright inicia o build de produção com SQLite temporário. Os cenários cobrem as artes e o layout, o histórico do navegador, a sessão vencida e o fluxo da professora com três alunos em contextos isolados. Em caso de falha, o trace fica em `test-results/`. Se você já tiver Chrome ou Chromium instalado, defina `CHROME_BIN` com o caminho do executável.
+
+## Backup do banco
+
+Antes de trocar a versão do aplicativo, pare o servidor e faça um backup consistente do SQLite. O comando abaixo inclui alterações registradas no WAL. Use o caminho configurado em `DATABASE_PATH` quando ele for diferente do padrão.
+
+```sh
+node --input-type=module -e '
+import Database from "better-sqlite3";
+const db = new Database(process.argv[1], { readonly: true, fileMustExist: true });
+try { await db.backup(process.argv[2]); } finally { db.close(); }
+' data/class.sqlite "data/class-backup-$(date +%Y%m%d-%H%M%S).sqlite"
+```
+
+Se precisar voltar ao servidor anterior, confira a compatibilidade em uma cópia antes de usá-lo com o banco atual. Reserve a restauração do backup para recuperação de dados.
 
 ## Pre-commit
 

@@ -2,23 +2,28 @@ import { interviewQuestions } from '../../server/domain/interview.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { get } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { test } from 'node:test';
+import { afterEach, expect, test } from '@jest/globals';
+
 import { classStore, openDatabase } from '../../server/infrastructure/class-store.mjs';
 
-async function startServer(database, ...args) {
-  const child = spawn(process.execPath, ['server/index.mjs', ...args], {
+const cleanups = [];
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+});
+
+async function startServer(database, { secure = false } = {}) {
+  const child = spawn(process.execPath, ['scripts/start-next.mjs'], {
     env: {
       ...process.env,
       TEACHER_PASSWORD: 'senha-apenas-para-o-teste',
       DATABASE_PATH: database,
       HOST: '127.0.0.1',
       PORT: '0',
-      COOKIE_SECURE: 'false',
+      COOKIE_SECURE: String(secure),
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -66,11 +71,11 @@ async function createClass(teacher, server, name) {
   return teacher('/admin/classes/' + classroom.id, 200);
 }
 
-test('autentica clientes separados e preserva a turma e as sessões após reinício', { timeout: 20_000 }, async (context) => {
+test('autentica clientes separados e preserva a turma e as sessões após reinício', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-test-'));
   const database = join(directory, 'class.sqlite');
   let server;
-  context.after(async () => {
+  cleanups.push(async () => {
     try {
       await server?.stop();
     } finally {
@@ -103,7 +108,7 @@ test('autentica clientes separados e preserva a turma e as sessões após reiní
     availableStation: ['trident', 'axe', 'sword'][index],
   }));
   const sessions = () => Promise.all([first, second, third].map((student) => student('/session', 200)));
-  assert.deepEqual(await sessions(), expected);
+  expect(await sessions()).toStrictEqual(expected);
 
   await anonymous('/student/advance', 401, { scene: 'intro' });
   await teacher('/student/advance', 403, { scene: 'intro' });
@@ -111,32 +116,32 @@ test('autentica clientes separados e preserva a turma e as sessões após reiní
   const scenes = ['intro', 'district', 'profile', 'mentor', 'training-room'];
   for (const [index, scene] of scenes.slice(0, -1).entries()) {
     const next = scenes[index + 1];
-    assert.deepEqual(await first('/student/advance', 200, { scene }), { scene: next });
+    expect(await first('/student/advance', 200, { scene })).toStrictEqual({ scene: next });
     await first('/student/advance', 409, { scene });
     expected[0].scene = next;
-    assert.deepEqual(await sessions(), expected);
+    expect(await sessions()).toStrictEqual(expected);
   }
   await first('/student/advance', 409, { scene: 'training-room' });
 
   await server.stop();
   server = await startServer(database);
-  assert.deepEqual(await teacher('/session', 200), { role: 'teacher' });
+  expect(await teacher('/session', 200)).toStrictEqual({ role: 'teacher' });
   const another = await teacher('/admin/classes', 201, { name: 'Turma B' });
   assert.notEqual(another.id, classroom.id);
-  assert.deepEqual(await teacher('/admin/classes/' + classroom.id, 200), classroom);
-  assert.deepEqual(await sessions(), expected);
+  expect(await teacher('/admin/classes/' + classroom.id, 200)).toStrictEqual(classroom);
+  expect(await sessions()).toStrictEqual(expected);
 
   await first('/logout', 204, {});
   await first('/session', 401);
-  assert.deepEqual(await second('/session', 200), expected[1]);
+  expect(await second('/session', 200)).toStrictEqual(expected[1]);
   await first('/login/student', 204, { code: sthefanie.code });
-  assert.deepEqual(await first('/session', 200), expected[0]);
+  expect(await first('/session', 200)).toStrictEqual(expected[0]);
 });
 
-test('Espada: isola tentativas de Wagner em turmas distintas, preserva devolução e registra fuga', { timeout: 20_000 }, async (context) => {
+test('Espada: isola tentativas de Wagner em turmas distintas, preserva devolução e registra fuga', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-sword-'));
   let server;
-  context.after(async () => {
+  cleanups.push(async () => {
     try {
       await server?.stop();
     } finally {
@@ -175,18 +180,18 @@ test('Espada: isola tentativas de Wagner em turmas distintas, preserva devoluç�
   await waiting(station + '/submit', 409, { attemptId: first.id, submission: 'written', answers });
   await submit(approved, first.id);
   await submit(waiting, second.id);
-  assert.deepEqual((await teacher(review, 200)).map(({ name }) => name), ['Wagner Lucas']);
+  expect((await teacher(review, 200)).map(({ name }) => name)).toStrictEqual(['Wagner Lucas']);
   await approved(review + '/' + second.id, 403, { action: 'written' });
   await teacher(review + '/' + first.id, 204, { action: 'written' });
   await teacher(review + '/' + first.id, 409, { action: 'written' });
-  assert.deepEqual(await approved(station, 200), { id: first.id, status: 'approved', answers, combat: 2, camouflage: 2, completedStations: ['sword'] });
-  assert.deepEqual(await waiting(station, 200), { id: second.id, status: 'waiting', answers, combat: 1, camouflage: 2, completedStations: [] });
+  expect(await approved(station, 200)).toStrictEqual({ id: first.id, status: 'approved', answers, combat: 2, camouflage: 2, completedStations: ['sword'] });
+  expect(await waiting(station, 200)).toStrictEqual({ id: second.id, status: 'waiting', answers, combat: 1, camouflage: 2, completedStations: [] });
   assert.equal((await approved('/session', 200)).combat, 2);
   assert.equal((await waiting('/session', 200)).combat, 1);
 
   await teacher(review + '/' + second.id, 409, { action: 'return' });
   await teacher(secondReview + '/' + second.id, 204, { action: 'return' });
-  assert.deepEqual(await waiting(station, 200), { id: second.id, status: 'returned', answers, combat: 1, camouflage: 2, completedStations: [] });
+  expect(await waiting(station, 200)).toStrictEqual({ id: second.id, status: 'returned', answers, combat: 1, camouflage: 2, completedStations: [] });
   const retry = await submit(waiting, second.id);
   assert.notEqual(retry.id, second.id);
   await teacher(secondReview + '/' + second.id, 409, { action: 'written' });
@@ -201,13 +206,13 @@ test('Espada: isola tentativas de Wagner em turmas distintas, preserva devoluç�
   await approved(station + '/open', 200, {});
   await escaping(station + '/open', 200, {});
   assert.equal((await approved(station, 200)).combat, 2);
-  assert.deepEqual(await escaping(station, 200), escape);
+  expect(await escaping(station, 200)).toStrictEqual(escape);
 });
 
-test('Machado e Tridente: quatro resultados persistem com os bônus corretos', { timeout: 20_000 }, async (context) => {
+test('Machado e Tridente: quatro resultados persistem com os bônus corretos', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-stations-'));
   let server;
-  context.after(async () => {
+  cleanups.push(async () => {
     try {
       await server?.stop();
     } finally {
@@ -245,8 +250,8 @@ test('Machado e Tridente: quatro resultados persistem com os bônus corretos', {
     assert.equal(submission.answerKey, undefined);
     await accepted(review, 403);
     const [pending] = await teacher(review, 200);
-    assert.deepEqual(pending.answers, answers);
-    assert.deepEqual(pending.answerKey, station === 'trident' ? trident : undefined);
+    expect(pending.answers).toStrictEqual(answers);
+    expect(pending.answerKey).toStrictEqual(station === 'trident' ? trident : undefined);
     await teacher(review + '/' + attemptId, 204, { action: 'written' });
     await teacher(review + '/' + attemptId, 409, { action: 'oral' });
     await declined(endpoint + '/choice', 200, { choice: 'escape' });
@@ -260,19 +265,19 @@ test('Machado e Tridente: quatro resultados persistem com os bônus corretos', {
       assert.equal(result.camouflage, expectedCamouflage);
       const room = await student(endpoint + '/leave', 200, {});
       assert.equal(room.scene, 'training-room');
-      assert.deepEqual(room.completedStations, [station]);
+      expect(room.completedStations).toStrictEqual([station]);
       await student(endpoint + '/open', 200, {});
-      assert.deepEqual(await student(endpoint, 200), result);
+      expect(await student(endpoint, 200)).toStrictEqual(result);
       await student(endpoint + '/leave', 200, {});
     }
   }
 });
 
-test('saída: exige concluir a estação, preserva pausas e registra escolhas individuais de Ampert', { timeout: 20_000 }, async (context) => {
+test('saída: exige concluir a estação, preserva pausas e registra escolhas individuais de Ampert', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-exit-'));
   const database = join(directory, 'class.sqlite');
   let server;
-  context.after(async () => {
+  cleanups.push(async () => {
     try {
       await server?.stop();
     } finally {
@@ -323,27 +328,27 @@ test('saída: exige concluir a estação, preserva pausas e registra escolhas in
   const sthefanieBefore = await sthefanie('/session', 200);
   const kethelemBefore = await kethelem('/session', 200);
   const wagnerBefore = await wagner('/session', 200);
-  assert.deepEqual(wagnerBefore.completedStations, ['sword']);
+  expect(wagnerBefore.completedStations).toStrictEqual(['sword']);
 
-  assert.deepEqual(await sthefanie(advancePath, 200, { ...exit, profileId: 'wagner' }), { scene: 'training-pause' });
+  expect(await sthefanie(advancePath, 200, { ...exit, profileId: 'wagner' })).toStrictEqual({ scene: 'training-pause' });
   await sthefanie(choicePath, 409, { choice: 'accept' });
-  assert.deepEqual(await kethelem(advancePath, 200, exit), { scene: 'ampert' });
-  assert.deepEqual(await wagner(advancePath, 200, exit), { scene: 'ampert' });
+  expect(await kethelem(advancePath, 200, exit)).toStrictEqual({ scene: 'ampert' });
+  expect(await wagner(advancePath, 200, exit)).toStrictEqual({ scene: 'ampert' });
   await kethelem(choicePath, 400, { choice: 'fight' });
   const accepted = { ...kethelemBefore, scene: 'ampert-pause', ampertChoice: 'accept' };
   const declined = { ...wagnerBefore, scene: 'ampert-pause', ampertChoice: 'decline' };
-  assert.deepEqual(await kethelem(choicePath, 200, { choice: 'accept' }), accepted);
-  assert.deepEqual(await wagner(choicePath, 200, { choice: 'decline' }), declined);
+  expect(await kethelem(choicePath, 200, { choice: 'accept' })).toStrictEqual(accepted);
+  expect(await wagner(choicePath, 200, { choice: 'decline' })).toStrictEqual(declined);
   await kethelem(choicePath, 409, { choice: 'decline' });
   await wagner('/student/sword/open', 409, {});
   await wagner(advancePath, 409, { scene: 'ampert-pause' });
 
   async function verifySaved() {
-    assert.deepEqual(await sthefanie('/session', 200), { ...sthefanieBefore, scene: 'training-pause' });
-    assert.deepEqual(await kethelem('/session', 200), accepted);
-    assert.deepEqual(await wagner('/session', 200), declined);
+    expect(await sthefanie('/session', 200)).toStrictEqual({ ...sthefanieBefore, scene: 'training-pause' });
+    expect(await kethelem('/session', 200)).toStrictEqual(accepted);
+    expect(await wagner('/session', 200)).toStrictEqual(declined);
     const classroom = await teacher('/admin/classes/' + id, 200);
-    assert.deepEqual(classroom.participants.map(({ ampertChoice }) => ampertChoice), [null, 'accept', 'decline']);
+    expect(classroom.participants.map(({ ampertChoice }) => ampertChoice)).toStrictEqual([null, 'accept', 'decline']);
   }
 
   await verifySaved();
@@ -360,14 +365,14 @@ test('saída: exige concluir a estação, preserva pausas e registra escolhas in
   server = await startServer(database);
 
   for (const [index, [student, district]] of interviews.entries()) {
-    assert.deepEqual(await student('/session', 200), started[index]);
+    expect(await student('/session', 200)).toStrictEqual(started[index]);
     await student(interviewPath, 409, { position: 0 });
     const questions = new Set();
     let state = started[index];
     for (let position = 1; position <= 5; position++) {
       assert.equal(state.interview.position, position);
       assert.ok(interviewQuestions[district].includes(state.interview.question));
-      assert.deepEqual(Object.keys(state.interview).sort(), ['position', 'question']);
+      expect(Object.keys(state.interview).sort()).toStrictEqual(['position', 'question']);
       questions.add(state.interview.question);
       state = await student(interviewPath, 200, { position });
       await student(interviewPath, 409, { position });
@@ -380,11 +385,11 @@ test('saída: exige concluir a estação, preserva pausas e registra escolhas in
   assert.ok(classroom.participants.every(({ scene }) => scene === 'interview-complete'));
 });
 
-test('painel acompanha, reabre e reaprove uma estação, com histórico após reinício', { timeout: 20_000 }, async (context) => {
+test('painel acompanha, reabre e reaprove uma estação, com histórico após reinício', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-dashboard-'));
   const database = join(directory, 'class.sqlite');
   let server;
-  context.after(async () => {
+  cleanups.push(async () => {
     try {
       await server?.stop();
     } finally {
@@ -414,7 +419,7 @@ test('painel acompanha, reabre e reaprove uma estação, com histórico após re
   await student(trident + '/open', 200, {});
   const attempt = (await student(trident + '/choice', 200, { choice: 'fight' })).id;
   await student(trident + '/submit', 200, { attemptId: attempt, submission: 'oral', answers: [] });
-  assert.deepEqual((await first(dashboard, 200)).pending.map(({ id }) => id), [attempt]);
+  expect((await first(dashboard, 200)).pending.map(({ id }) => id)).toStrictEqual([attempt]);
   await first(review(attempt), 204, { action: 'oral' });
   assert.equal((await student('/session', 200)).camouflage, 2);
   await student(trident + '/leave', 200, {});
@@ -427,9 +432,9 @@ test('painel acompanha, reabre e reaprove uma estação, com histórico após re
   const reopened = await student('/session', 200);
   assert.equal(reopened.scene, 'training-room');
   assert.equal(reopened.camouflage, 1);
-  assert.deepEqual(reopened.completedStations, []);
+  expect(reopened.completedStations).toStrictEqual([]);
   const snapshot = await first(dashboard, 200);
-  assert.deepEqual(await second(dashboard, 200), snapshot);
+  expect(await second(dashboard, 200)).toStrictEqual(snapshot);
   const encounter = snapshot.participants[0].encounters.find(({ station }) => station === 'trident');
   assert.equal(encounter.status, 'encounter');
   assert.equal(encounter.history[0].status, 'approved');
@@ -444,20 +449,20 @@ test('painel acompanha, reabre e reaprove uma estação, com histórico após re
   await first(review(retry), 204, { action: 'oral' });
   assert.equal((await student(trident, 200)).camouflage, 2);
   const final = await first(dashboard, 200);
-  assert.deepEqual(await second(dashboard, 200), final);
+  expect(await second(dashboard, 200)).toStrictEqual(final);
   assert.equal(final.participants[0].encounters.find(({ station }) => station === 'trident').history.length, 2);
 
   await server.stop();
   server = await startServer(database);
-  assert.deepEqual(await first(dashboard, 200), final);
-  assert.deepEqual(await second(dashboard, 200), final);
+  expect(await first(dashboard, 200)).toStrictEqual(final);
+  expect(await second(dashboard, 200)).toStrictEqual(final);
   assert.equal((await student('/session', 200)).camouflage, 2);
 });
 
-test('modo de aula informa quando a porta escolhida já está ocupada', { timeout: 20_000 }, async (context) => {
+test('modo de aula informa quando a porta escolhida já está ocupada', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-port-'));
   const server = await startServer(join(directory, 'running.sqlite'));
-  context.after(async () => {
+  cleanups.push(async () => {
     try {
       await server.stop();
     } finally {
@@ -465,7 +470,7 @@ test('modo de aula informa quando a porta escolhida já está ocupada', { timeou
     }
   });
   const port = new URL(server.address).port;
-  const child = spawn(process.execPath, ['server/index.mjs'], {
+  const child = spawn(process.execPath, ['scripts/start-next.mjs'], {
     env: {
       ...process.env,
       HOST: '127.0.0.1',
@@ -483,11 +488,11 @@ test('modo de aula informa quando a porta escolhida já está ocupada', { timeou
   assert.match(errorOutput, /EADDRINUSE/);
 });
 
-test('turma antiga mantém resultados e bônus e retoma na sala quando a estação mudou', { timeout: 20_000 }, async (context) => {
+test('turma antiga mantém resultados e bônus e retoma na sala quando a estação mudou', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-legacy-district-'));
   const database = join(directory, 'class.sqlite');
   let server;
-  context.after(async () => {
+  cleanups.push(async () => {
     try {
       await server?.stop();
     } finally {
@@ -518,7 +523,7 @@ test('turma antiga mantém resultados e bônus e retoma na sala quando a estaç�
   assert.equal(session.scene, 'training-room');
   assert.equal(session.availableStation, 'trident');
   assert.equal(session.combat, 4);
-  assert.deepEqual(session.completedStations, []);
+  expect(session.completedStations).toStrictEqual([]);
   await student('/student/sword/open', 403, {});
   await student('/student/advance', 409, { scene: 'training-room' });
 
@@ -528,7 +533,7 @@ test('turma antiga mantém resultados e bônus e retoma na sala quando a estaç�
   const summary = await teacher(endpoint + '/dashboard', 200);
   assert.match(summary.joinCode, /^J-[0-9A-F]{16}$/);
   assert.equal(summary.participants[0].code, code);
-  assert.deepEqual(summary.pending, []);
+  expect(summary.pending).toStrictEqual([]);
   const oldAttempt = summary.participants[0].encounters.find(({ station }) => station === 'sword');
   assert.equal(oldAttempt.available, false);
   assert.equal(oldAttempt.history[0].id, 41);
@@ -536,11 +541,11 @@ test('turma antiga mantém resultados e bônus e retoma na sala quando a estaç�
   await teacher(endpoint + '/axe/42', 409, { action: 'oral' });
 });
 
-test('alunos escolhem distrito e a professora recebe códigos individuais para retomada', { timeout: 20_000 }, async (context) => {
+test('alunos escolhem distrito e a professora recebe códigos individuais para retomada', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-enrollment-'));
   const database = join(directory, 'class.sqlite');
   let server;
-  context.after(async () => {
+  cleanups.push(async () => {
     try {
       await server?.stop();
     } finally {
@@ -552,7 +557,7 @@ test('alunos escolhem distrito e a professora recebe códigos individuais para r
   const enroll = '/register/student';
   await teacher('/login/teacher', 204, { password: 'senha-apenas-para-o-teste' });
   const { id, joinCode, participants } = await teacher('/admin/classes', 201, { name: 'Novos alunos' });
-  assert.deepEqual(participants, []);
+  expect(participants).toStrictEqual([]);
   const anonymous = client(() => server);
   await anonymous(enroll, 400, { joinCode, name: '  ', district: 4 });
   await anonymous(enroll, 400, { joinCode, name: 'Joana', district: 1 });
@@ -566,17 +571,17 @@ test('alunos escolhem distrito e a professora recebe códigos individuais para r
   assert.equal(registered.availableStation, 'sword');
   assert.equal(registered.code, undefined);
   assert.equal(registered.joinCode, undefined);
-  assert.deepEqual(await student('/session', 200), registered);
+  expect(await student('/session', 200)).toStrictEqual(registered);
   await student(enroll, 409, input);
   await student('/admin/classes/' + id, 403);
   const competing = await Promise.all([4, 7].map((district) =>
     client(() => server)(enroll, 201, { joinCode, name: 'Joana', district })
   ));
-  assert.deepEqual(competing.map(({ availableStation }) => availableStation), ['trident', 'axe']);
+  expect(competing.map(({ availableStation }) => availableStation)).toStrictEqual(['trident', 'axe']);
   await anonymous(enroll, 409, { joinCode, name: 'Turma cheia', district: 4 });
   const dashboard = await teacher('/admin/classes/' + id + '/dashboard', 200);
   assert.equal(dashboard.joinCode, joinCode);
-  assert.deepEqual(dashboard.participants.map(({ district }) => district).sort(), [4, 7, 9]);
+  expect(dashboard.participants.map(({ district }) => district).sort()).toStrictEqual([4, 7, 9]);
   const { code } = dashboard.participants.find(({ district }) => district === 9);
   assert.match(code, /^[0-9A-F]{16}$/);
   await student('/student/advance', 200, { scene: 'intro' });
@@ -585,14 +590,14 @@ test('alunos escolhem distrito e a professora recebe códigos individuais para r
   server = await startServer(database);
   const returning = client(() => server);
   await returning('/login/student', 204, { code });
-  assert.deepEqual(await returning('/session', 200), { ...registered, scene: 'district' });
+  expect(await returning('/session', 200)).toStrictEqual({ ...registered, scene: 'district' });
 });
 
-test('somente a professora exclui uma turma e invalida inscrições e sessões dessa turma', { timeout: 20_000 }, async (context) => {
+test('somente a professora exclui uma turma e invalida inscrições e sessões dessa turma', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-delete-class-'));
   const database = join(directory, 'class.sqlite');
   let server;
-  context.after(async () => {
+  cleanups.push(async () => {
     try {
       await server?.stop();
     } finally {
@@ -632,28 +637,88 @@ test('somente a professora exclui uma turma e invalida inscrições e sessões d
 
   await server.stop();
   server = await startServer(database);
-  assert.deepEqual(await teacher('/admin/classes', 200), [{ id: keep.id, name: keep.name }]);
+  expect(await teacher('/admin/classes', 200)).toStrictEqual([{ id: keep.id, name: keep.name }]);
   const replacement = await teacher('/admin/classes', 201, { name: 'Nova turma' });
   assert.ok(replacement.id > target.id);
   await teacher(endpoint, 404, undefined, 'DELETE');
 });
 
-test('Vite aceita subdomínios do ngrok nas duas entradas e rejeita domínios externos', { timeout: 20_000 }, async (context) => {
-  const server = await startServer(':memory:', '--dev');
-  context.after(server.stop);
-
-  function requestHost(host, path) {
-    return new Promise((resolve, reject) => {
-      get(server.address + path, { headers: { Host: host } }, (response) => {
-        response.resume();
-        resolve(response.statusCode);
-      }).on('error', reject);
-    });
+test('Next serves the student and teacher URLs and API from the same origin', async () => {
+  const server = await startServer(':memory:');
+  cleanups.push(server.stop);
+  for (const path of ['/', '/cadastro', '/jogo', '/professora', '/professora/turmas/1']) {
+    const response = await fetch(server.address + path, { headers: { Host: 'classroom.ngrok-free.app' } });
+    assert.equal(response.status, 200, path);
+    const language = path.startsWith('/professora') ? 'pt-BR' : 'en';
+    assert.ok((await response.text()).includes('<html lang="' + language + '">'), path);
   }
+  for (const path of ['/.env', '/data/class.sqlite', '/server/domain/station-rules.mjs']) {
+    const response = await fetch(server.address + path);
+    assert.equal(response.status, 404, path);
+  }
+  const response = await fetch(server.address + '/api/session');
+  assert.equal(response.status, 401);
+  expect(await response.json()).toStrictEqual({ error: 'Session required.' });
+});
 
-  for (const path of ['/', '/professora']) {
-    assert.equal(await requestHost('5d3a-2804-2c14-39-8580-c846-2713-378e-cd0c.ngrok-free.app', path), 200);
-    assert.equal(await requestHost('outro-tunel.ngrok-free.app', path), 200);
-    assert.equal(await requestHost('ngrok-free.app.example.com', path), 403);
+test('HTTP preserves methods, session cookies and cache policy', async () => {
+  const server = await startServer(':memory:');
+  cleanups.push(server.stop);
+  const request = (path, init) => fetch(server.address + '/api' + path, init);
+  const login = await request('/login/teacher', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: 'senha-apenas-para-o-teste' }),
+  });
+  assert.equal(login.status, 204);
+  assert.equal(login.headers.get('cache-control'), 'no-store');
+  const setCookie = login.headers.get('set-cookie');
+  assert.match(setCookie, /^english_class_session=[0-9a-f]{64};/);
+  for (const attribute of ['HttpOnly', 'SameSite=Strict', 'Path=/', 'Max-Age=604800']) {
+    assert.ok(setCookie.includes(attribute));
+  }
+  assert.ok(!setCookie.includes('Secure'));
+  const headers = { Cookie: setCookie.split(';')[0] };
+  const head = await request('/session', { method: 'HEAD', headers });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  const wrongMethod = await request('/session', { method: 'DELETE', headers });
+  assert.equal(wrongMethod.status, 404);
+  expect(await wrongMethod.json()).toStrictEqual({ error: 'Endpoint not found.' });
+  const oversized = await request('/login/teacher', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: 'x'.repeat(8192) }),
+  });
+  assert.equal(oversized.status, 413);
+  assert.equal(oversized.headers.get('cache-control'), 'no-store');
+  expect(await oversized.json()).toStrictEqual({ error: 'Request body too large.' });
+  const malformed = await request('/login/teacher', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{"password":',
+  });
+  assert.equal(malformed.status, 400);
+  assert.equal(malformed.headers.get('cache-control'), 'no-store');
+  expect(await malformed.json()).toStrictEqual({ error: 'Invalid JSON.' });
+  const logout = await request('/logout', { method: 'POST', headers });
+  assert.equal(logout.status, 204);
+  assert.match(logout.headers.get('set-cookie'), /^english_class_session=;/);
+  const expired = await request('/session', { headers });
+  assert.equal(expired.status, 401);
+  assert.equal(expired.headers.get('cache-control'), 'no-store');
+});
+
+test('HTTPS mode marks login and logout cookies Secure', async () => {
+  const server = await startServer(':memory:', { secure: true });
+  cleanups.push(server.stop);
+  for (const path of ['/login/teacher', '/logout']) {
+    const response = await fetch(server.address + '/api' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'senha-apenas-para-o-teste' }),
+    });
+    assert.equal(response.status, 204);
+    assert.match(response.headers.get('set-cookie'), /; Secure(?:;|$)/);
   }
 });

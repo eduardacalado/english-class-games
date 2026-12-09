@@ -1,3 +1,9 @@
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export async function api<T>(path: string, body?: object, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
   const response = await fetch('/api' + path, body === undefined ? { method } : {
     method,
@@ -6,7 +12,7 @@ export async function api<T>(path: string, body?: object, method = body === unde
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
-    throw new Error(result.error ?? (window.location.pathname === '/professora' ? 'Falha na conexão.' : 'Connection failed.'));
+    throw new ApiError(result.error ?? (window.location.pathname.startsWith('/professora') ? 'Falha na conexão.' : 'Connection failed.'), response.status);
   }
   return response.status === 204 ? undefined as T : await response.json();
 }

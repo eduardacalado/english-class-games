@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from '@jest/globals';
 import { nextScene, profiles, trainingExitScene } from '../../server/domain/progression.mjs';
 
 test('a abertura avança por distrito, ficha e mentor antes da sala', () => {

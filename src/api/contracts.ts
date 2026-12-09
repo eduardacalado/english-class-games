@@ -1,5 +1,6 @@
-import type { ProfileId } from '../content/profiles';
-import type { StationId } from '../content/station-content';
+export type ProfileId = 'sthefanie' | 'kethelem' | 'wagner';
+export const stationIds = ['trident', 'axe', 'sword'] as const;
+export type StationId = typeof stationIds[number];
 
 export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
   | 'ampert' | 'ampert-pause' | 'training-pause' | 'interview' | 'interview-complete';

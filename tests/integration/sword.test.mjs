@@ -2,10 +2,16 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { afterEach, expect, test } from '@jest/globals';
+
 import { classStore, openDatabase } from '../../server/infrastructure/class-store.mjs';
 import { stationStore } from '../../server/infrastructure/station-store.mjs';
 import { validSubmission as validSwordSubmission } from '../../server/domain/station-rules.mjs';
+
+const cleanups = [];
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+});
 
 const answers = ['first', 'second', 'third', 'twelfth', 'fifth', 'twenty-fifth', 'eighth'];
 
@@ -21,9 +27,9 @@ test('valida sete respostas escritas ou pedido oral sem respostas', () => {
   assert.equal(validSwordSubmission('other', []), false);
 });
 
-test('uma devolução conserva respostas e invalida a aprovação da tentativa antiga', (context) => {
+test('uma devolução conserva respostas e invalida a aprovação da tentativa antiga', () => {
   const db = openDatabase(':memory:');
-  context.after(() => db.close());
+  cleanups.push(() => db.close());
   const store = classStore(db);
   const { id: classId, joinCode } = store.create('Teste');
   const { id } = store.enroll(joinCode, 'Wagner Lucas', 'wagner');
@@ -38,11 +44,11 @@ test('uma devolução conserva respostas e invalida a aprovação da tentativa a
   assert.equal(sword.submit(id, attemptId, 'written', answers), true);
   assert.equal(sword.review(classId + 1, attemptId, 'return'), false);
   assert.equal(sword.review(classId, attemptId, 'return'), true);
-  assert.deepEqual(sword.state(id), { id: attemptId, status: 'returned', answers });
+  expect(sword.state(id)).toStrictEqual({ id: attemptId, status: 'returned', answers });
   assert.equal(sword.submit(id, attemptId, 'oral', []), true);
   const next = sword.state(id);
   assert.notEqual(next.id, attemptId);
-  assert.deepEqual(next.answers, answers);
+  expect(next.answers).toStrictEqual(answers);
   assert.equal(sword.review(classId, attemptId, 'written'), false);
   assert.equal(sword.review(classId, next.id, 'written'), false);
   assert.equal(sword.review(classId, next.id, 'oral'), true);
@@ -53,10 +59,10 @@ test('uma devolução conserva respostas e invalida a aprovação da tentativa a
   assert.equal(sword.state(id).status, 'approved');
 });
 
-test('preserva a aprovação da Espada quando migra uma turma anterior', (context) => {
+test('preserva a aprovação da Espada quando migra uma turma anterior', () => {
   const directory = mkdtempSync(join(tmpdir(), 'sword-migration-'));
   let db;
-  context.after(() => {
+  cleanups.push(() => {
     db?.close();
     rmSync(directory, { recursive: true, force: true });
   });
@@ -82,7 +88,7 @@ test('preserva a aprovação da Espada quando migra uma turma anterior', (contex
   db = openDatabase(path);
   const sword = stationStore(db, 'sword');
   const axe = stationStore(db, 'axe');
-  assert.deepEqual(sword.state(id), { id: 42, status: 'approved', answers });
+  expect(sword.state(id)).toStrictEqual({ id: 42, status: 'approved', answers });
   assert.equal(axe.open(id), true);
   assert.equal(axe.choose(id, 'fight'), true);
   const attempt = axe.state(id).id;
@@ -92,9 +98,9 @@ test('preserva a aprovação da Espada quando migra uma turma anterior', (contex
   assert.equal(sword.state(id).status, 'approved');
 });
 
-test('reabrir um resultado preserva respostas, invalida a aprovação antiga e libera outra tentativa', (context) => {
+test('reabrir um resultado preserva respostas, invalida a aprovação antiga e libera outra tentativa', () => {
   const db = openDatabase(':memory:');
-  context.after(() => db.close());
+  cleanups.push(() => db.close());
   const store = classStore(db);
   const { id: classId, joinCode } = store.create('Reabertura');
   const { id } = store.enroll(joinCode, 'Wagner Lucas', 'wagner');
@@ -108,11 +114,11 @@ test('reabrir um resultado preserva respostas, invalida a aprovação antiga e l
   assert.equal(sword.reopen(classId + 1, original), false);
   assert.equal(sword.reopen(classId, original), true);
   assert.equal(sword.reopen(classId, original), false);
-  assert.deepEqual(sword.state(id), { status: 'encounter' });
+  expect(sword.state(id)).toStrictEqual({ status: 'encounter' });
   const [saved] = sword.history(id);
   assert.equal(saved.status, 'approved');
   assert.equal(saved.approval, 'written');
-  assert.deepEqual(saved.answers, answers);
+  expect(saved.answers).toStrictEqual(answers);
   assert.ok(Number.isInteger(saved.reopenedAt));
   assert.equal(sword.choose(id, 'fight'), true);
   const retry = sword.state(id).id;
@@ -120,5 +126,5 @@ test('reabrir um resultado preserva respostas, invalida a aprovação antiga e l
   assert.equal(sword.submit(id, retry, 'oral', []), true);
   assert.equal(sword.review(classId, original, 'oral'), false);
   assert.equal(sword.review(classId, retry, 'oral'), true);
-  assert.deepEqual(sword.history(id).map(({ id, approval }) => [id, approval]), [[retry, 'oral'], [original, 'written']]);
+  expect(sword.history(id).map(({ id, approval }) => [id, approval])).toEqual([[retry, 'oral'], [original, 'written']]);
 });
