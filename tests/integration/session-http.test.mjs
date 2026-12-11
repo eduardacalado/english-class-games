@@ -6,9 +6,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { afterEach, expect, test } from '@jest/globals';
+import { afterEach, expect, jest, test } from '@jest/globals';
 
 import { classStore, openDatabase } from '../../src/server/infrastructure/class-store.mjs';
+
+jest.setTimeout(90_000);
 
 const cleanups = [];
 afterEach(async () => {
@@ -720,5 +722,153 @@ test('HTTPS mode marks login and logout cookies Secure', async () => {
     });
     assert.equal(response.status, 204);
     assert.match(response.headers.get('set-cookie'), /; Secure(?:;|$)/);
+  }
+});
+
+test('the journey exposes only visited scenes and students cannot use it to change progress', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hunger-games-journey-'));
+  const database = join(directory, 'journey.sqlite');
+  let server = await startServer(database);
+  cleanups.push(async () => {
+    await server.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const teacher = client(() => server);
+  const student = client(() => server);
+  const anonymous = client(() => server);
+  const journeyPath = '/student/journey';
+  await anonymous(journeyPath, 401);
+  await teacher('/login/teacher', 204, { password: 'senha-apenas-para-o-teste' });
+  await teacher(journeyPath, 403);
+  const { joinCode } = await teacher('/admin/classes', 201, { name: 'Journey test' });
+  await student('/register/student', 201, { joinCode, district: 4, name: 'Reader' });
+  expect(await student(journeyPath, 200)).toEqual({ scenes: ['intro'] });
+  await student('/student/advance', 200, { scene: 'intro' });
+  expect(await student(journeyPath, 200)).toEqual({ scenes: ['intro', 'district'] });
+  await student('/student/advance', 409, { scene: 'intro' });
+  expect((await student('/session', 200)).scene).toBe('district');
+
+  await server.stop();
+  server = await startServer(database);
+  expect(await student(journeyPath, 200)).toEqual({ scenes: ['intro', 'district'] });
+});
+
+test('a database from before scene history recovers visited scenes on upgrade', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hunger-games-journey-upgrade-'));
+  const database = join(directory, 'class.sqlite');
+  const db = openDatabase(database);
+  const classes = classStore(db);
+  const { id: classId, joinCode } = classes.create('Legacy journey');
+  const { id } = classes.enroll(joinCode, 'Legacy student', 'wagner');
+  const [{ code }] = classes.get(classId).participants;
+  db.prepare("UPDATE participants SET scene = 'ampert-pause' WHERE id = ?").run(id);
+  db.prepare("INSERT INTO ampert_choices VALUES (?, 'accept')").run(id);
+  db.prepare("INSERT INTO station_attempts (participant_id, station, status) VALUES (?, 'sword', 'escaped')").run(id);
+  db.exec('DROP TRIGGER visit_start_scene; DROP TRIGGER visit_changed_scene; DROP TABLE visited_scenes;');
+  db.close();
+
+  const server = await startServer(database);
+  cleanups.push(async () => {
+    await server.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const student = client(() => server);
+  await student('/login/student', 204, { code });
+  expect(await student('/student/journey', 200)).toEqual({
+    scenes: ['intro', 'district', 'profile', 'mentor', 'training-room', 'sword', 'ampert', 'ampert-pause'],
+    stationResult: { status: 'escaped', answers: [] },
+  });
+  expect((await student('/session', 200)).scene).toBe('ampert-pause');
+});
+
+test('sponsorship survives restart, hides the answer key and finalizes once at the deadline', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hunger-games-sponsorship-'));
+  const database = join(directory, 'class.sqlite');
+  let server = await startServer(database);
+  cleanups.push(async () => {
+    await server.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const student = client(() => server);
+  const teacher = client(() => server);
+  await teacher('/login/teacher', 204, { password: 'senha-apenas-para-o-teste' });
+  const { id, joinCode } = await teacher('/admin/classes', 201, { name: 'Quiz class' });
+  await student('/register/student', 201, { joinCode, district: 4, name: 'Quiz player' });
+  const path = '/student/sponsorship';
+  await student(path + '/start', 409, {});
+  await teacher(path, 403);
+
+  const db = openDatabase(database);
+  try {
+    db.prepare("UPDATE participants SET scene = 'interview-complete' WHERE class_id = ?").run(id);
+    expect(await student('/student/advance', 200, { scene: 'interview-complete' })).toEqual({ scene: 'sponsorship-intro' });
+    await student(path, 409);
+    const first = await student(path + '/start', 200, {});
+    expect(Object.keys(first).sort()).toEqual(['options', 'position', 'question', 'remainingMs']);
+    const firstDeadline = db.prepare('SELECT deadline FROM sponsorship_attempts').get().deadline;
+    const answer = { position: 1, option: 'A' };
+    expect((await student(path + '/answer', 200, answer)).position).toBe(2);
+    expect(db.prepare('SELECT deadline FROM sponsorship_attempts').get().deadline).toBeGreaterThan(firstDeadline);
+    expect((await student(path + '/answer', 200, answer)).position).toBe(2);
+    await server.stop();
+    server = await startServer(database);
+    db.prepare('UPDATE sponsorship_attempts SET deadline = 0').run();
+    const { result } = await student(path + '/answer', 200, { position: 2, option: 'A' });
+    expect(result).toMatchObject({ score: 1, bonus: 0, sponsorship: 0 });
+    expect(await student(path + '/start', 200, {})).toEqual({ result });
+    expect((await student('/session', 200)).scene).toBe('sponsorship-result');
+    expect((await teacher('/admin/classes/' + id + '/dashboard', 200)).participants[0].attributes.at(-1)).toBe(0);
+  } finally {
+    db.close();
+  }
+});
+
+test('only the teacher can reopen the latest phase and clear progress in her own class', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hunger-games-clear-progress-'));
+  const database = join(directory, 'class.sqlite');
+  let server = await startServer(database);
+  cleanups.push(async () => {
+    await server.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const teacher = client(() => server);
+  const student = client(() => server);
+  const anonymous = client(() => server);
+  await teacher('/login/teacher', 204, { password: 'senha-apenas-para-o-teste' });
+  const classroom = await teacher('/admin/classes', 201, { name: 'Reset class' });
+  await student('/register/student', 201, {
+    joinCode: classroom.joinCode, name: 'Reset player', district: 9,
+  });
+  const participantId = (await teacher(`/admin/classes/${classroom.id}/dashboard`, 200)).participants[0].id;
+  const db = openDatabase(database);
+  try {
+    db.prepare("UPDATE participants SET scene = 'sponsorship-result' WHERE id = ?").run(participantId);
+    db.prepare(`INSERT INTO sponsorship_attempts (participant_id, deadline, questions, answers, result)
+      VALUES (?, 0, '[]', '[]', '{"sponsorship":2}')`).run(participantId);
+    const reopenPath = `/admin/classes/${classroom.id}/participants/${participantId}/reopen-latest-phase`;
+    await anonymous(reopenPath, 401, {}, 'POST');
+    await student(reopenPath, 403, {}, 'POST');
+    await teacher(`/admin/classes/${classroom.id + 100}/participants/${participantId}/reopen-latest-phase`, 404, {}, 'POST');
+    expect(await teacher(reopenPath, 200, {})).toEqual({ phase: 'sponsorship', scene: 'sponsorship-intro' });
+    expect((await student('/session', 200)).scene).toBe('sponsorship-intro');
+    expect(db.prepare('SELECT 1 FROM sponsorship_attempts WHERE participant_id = ?').get(participantId)).toBeUndefined();
+
+    db.prepare("UPDATE participants SET scene = 'sponsorship-result' WHERE id = ?").run(participantId);
+    db.prepare(`INSERT INTO sponsorship_attempts (participant_id, deadline, questions, answers, result)
+      VALUES (?, 0, '[]', '[]', '{"sponsorship":2}')`).run(participantId);
+    const path = `/admin/classes/${classroom.id}/participants/${participantId}/progress`;
+    await anonymous(path, 401, undefined, 'DELETE');
+    await student(path, 403, undefined, 'DELETE');
+    await teacher(`/admin/classes/${classroom.id + 100}/participants/${participantId}/progress`, 404, undefined, 'DELETE');
+    await teacher(path, 204, undefined, 'DELETE');
+    expect((await student('/session', 200)).scene).toBe('intro');
+    const dashboard = await teacher(`/admin/classes/${classroom.id}/dashboard`, 200);
+    expect(dashboard.participants[0]).toMatchObject({ scene: 'intro' });
+    expect(dashboard.participants[0].attributes).toHaveLength(5);
+    expect(db.prepare('SELECT result FROM sponsorship_attempts WHERE participant_id = ?').get(participantId)).toBeUndefined();
+    expect(db.prepare('SELECT scene FROM visited_scenes WHERE participant_id = ?').pluck().all(participantId)).toEqual(['intro']);
+    await teacher(reopenPath, 409, {}, 'POST');
+  } finally {
+    db.close();
   }
 });

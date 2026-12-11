@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId } from './contracts';
+import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId, SponsorshipState, StudentJourney } from './contracts';
 
 const classPath = (id: number) => '/admin/classes/' + id;
 const stationPath = (station: StationId) => '/student/' + station;
@@ -19,5 +19,18 @@ export const createClass = (name: FormDataEntryValue | null) => api<Classroom>('
 export const getClass = (id: number) => api<Classroom>(classPath(id));
 export const deleteClass = (id: number) => api(classPath(id), undefined, 'DELETE');
 export const getDashboard = (id: number) => api<Dashboard>(classPath(id) + '/dashboard');
+export const clearStudentProgress = (classId: number, studentId: number) =>
+  api(classPath(classId) + '/participants/' + studentId + '/progress', undefined, 'DELETE');
+export const reopenLatestStudentPhase = (classId: number, studentId: number) =>
+  api<{ phase: 'training' | 'interview' | 'sponsorship'; scene: Scene }>(
+    classPath(classId) + '/participants/' + studentId + '/reopen-latest-phase', {}, 'POST',
+  );
 export const reviewAttempt = (classId: number, station: StationId, id: number, action: ReviewAction) =>
   api(classPath(classId) + '/' + station + '/' + id, { action });
+
+export const getStudentJourney = () => api<StudentJourney>('/student/journey');
+
+export const getSponsorship = () => api<SponsorshipState>('/student/sponsorship');
+export const startSponsorship = () => api<SponsorshipState>('/student/sponsorship/start', {});
+export const answerSponsorship = (position: number, option: string) =>
+  api<SponsorshipState>('/student/sponsorship/answer', { position, option });

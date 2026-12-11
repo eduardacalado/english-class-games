@@ -19,6 +19,26 @@ export function mountAdminRoutes(api, context) {
     if (!classrooms.remove(req.params.id)) return json({ error: 'Turma não encontrada.' }, 404);
     return noContent();
   });
+  route('delete', '/classes/:id/participants/:participantId/progress', (req) => {
+    const classId = Number(req.params.id);
+    const participantId = Number(req.params.participantId);
+    if (!Number.isSafeInteger(classId) || !Number.isSafeInteger(participantId) ||
+        !classrooms.clearStudentProgress(classId, participantId)) {
+      return json({ error: 'Aluno não encontrado nesta turma.' }, 404);
+    }
+    return noContent();
+  });
+  route('post', '/classes/:id/participants/:participantId/reopen-latest-phase', (req) => {
+    const classId = Number(req.params.id);
+    const participantId = Number(req.params.participantId);
+    if (!Number.isSafeInteger(classId) || !Number.isSafeInteger(participantId)) {
+      return json({ error: 'Aluno não encontrado nesta turma.' }, 404);
+    }
+    const result = classrooms.reopenLatestPhase(classId, participantId);
+    if (result === undefined) return json({ error: 'Aluno não encontrado nesta turma.' }, 404);
+    if (result === false) return json({ error: 'Não há uma fase concluída para reabrir neste aluno.' }, 409);
+    return json(result);
+  });
   route('post', '/classes', (req) => {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (!name || name.length > 100) {

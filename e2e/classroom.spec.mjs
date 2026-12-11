@@ -69,6 +69,7 @@ const visualTest = test.extend({
 });
 
 visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ page: initialPage, browser, address }) => {
+  test.setTimeout(180_000);
   let page = initialPage;
   const extraContexts = [];
   const isolatedPage = async () => {
@@ -118,9 +119,21 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     await viewport(320, 640, true);
     await page.goto(address);
     await checkImage('[data-scene="intro"] img', 'banner');
-    await expect(page).toHaveURL(address + '/jogo');
+    await expect(page).toHaveURL(address + '/jogo/abertura');
     await click('Meet your district');
     await checkImage('[data-scene="district"] img', 'district-4');
+    await expect(page).toHaveURL(address + '/jogo/distrito');
+    await page.goBack();
+    await expect(page).toHaveURL(address + '/jogo/abertura');
+    await checkImage('[data-scene="intro"] img', 'banner');
+    await expect(page.getByText('Read-only scene.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Meet your district' })).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText('Read-only scene.', { exact: false })).toBeVisible();
+    await page.getByRole('link', { name: 'Return to current scene' }).click();
+    await expect(page).toHaveURL(address + '/jogo/distrito');
+    await page.goto(address + '/jogo/entrevista');
+    await expect(page).toHaveURL(address + '/jogo/distrito');
     await click('View your tribute profile');
     await checkImage('[data-scene="profile"] img', 'district-4');
     await page.reload();
@@ -341,7 +354,14 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     }
     await find(() => document.querySelector('[data-scene="interview-complete"] h1')?.textContent === 'Interview complete',
       'A conclusão da entrevista deve ser exibida.');
+    await page.goBack();
+    await expect(page).toHaveURL(address + '/jogo/entrevista');
+    await expect(page.getByText('Read-only scene.', { exact: false })).toBeVisible();
+    await expect(page.locator('[data-scene="interview"] ol li')).toHaveCount(5);
+    await expect(page.getByRole('button', { name: 'Next', exact: true })).toHaveCount(0);
 
+
+    const quizStudent = page;
     const [teacherCookie, teacherToken] = teacher.split('=');
     page = await isolatedPage();
     await page.context().addCookies([{ name: teacherCookie, value: teacherToken, url: address }]);
@@ -359,6 +379,40 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     await page.keyboard.press('Escape');
     await find(() => !document.querySelector('[role="alertdialog"]') &&
       document.activeElement?.textContent === 'Excluir turma', 'Fechar deve devolver o foco ao botão de exclusão.');
+    await quizStudent.getByRole('link', { name: 'Return to current scene' }).click();
+    await quizStudent.getByRole('button', { name: 'Next', exact: true }).press('Enter');
+    await expect(quizStudent.getByRole('heading', { name: 'Sponsorship challenge' })).toBeVisible();
+    await expect.poll(() => quizStudent.locator('[data-scene="sponsorship-intro"] img').evaluate((image) => image.naturalWidth)).toBe(1280);
+    await expect(quizStudent.getByRole('timer')).toHaveCount(0);
+    await quizStudent.getByRole('button', { name: 'Start quiz' }).press('Enter');
+    await expect(quizStudent.getByRole('timer')).toBeVisible();
+    await expect.poll(() => quizStudent.locator('[data-scene="sponsorship-quiz"] img').evaluate((image) => image.naturalWidth)).toBe(1280);
+    await expect(quizStudent.getByText('Question 1 of 7')).toBeVisible();
+    await quizStudent.getByRole('region', { name: 'Class story' }).getByRole('button').first().press('Enter');
+    await expect(quizStudent.getByText('Question 2 of 7')).toBeVisible();
+    for (let position = 2; position <= 7; position++) {
+      await quizStudent.getByRole('region', { name: 'Class story' }).getByRole('button').first().press('Enter');
+      if (position < 7) await expect(quizStudent.getByText(`Question ${position + 1} of 7`)).toBeVisible();
+    }
+    await expect(quizStudent.getByRole('heading', { name: 'Sponsorship result' })).toBeVisible();
+    await expect(quizStudent.locator('dd').first()).toHaveText(/^\d+ \/ 12$/);
+    await expect.poll(() => quizStudent.locator('[data-scene="sponsorship-result"] img').evaluate((image) => image.naturalWidth)).toBe(1280);
+    await quizStudent.goto(address + '/jogo/sponsorship');
+    await expect(quizStudent.getByText('Read-only scene.', { exact: false })).toBeVisible();
+    await expect(quizStudent.getByRole('link', { name: 'View quiz result' })).toBeVisible();
+    const studentCard = page.locator('article').filter({ hasText: 'Tribute Decline' });
+    await studentCard.getByRole('button', { name: 'Reabrir última fase' }).click();
+    const reopenDialog = page.getByRole('alertdialog');
+    await expect(reopenDialog.getByText('Reabrir Patrocínio de Tribute Decline?')).toBeVisible();
+    await reopenDialog.getByRole('button', { name: 'Reabrir fase' }).click();
+    await quizStudent.goto(address + '/jogo');
+    await expect(quizStudent).toHaveURL(address + '/jogo/sponsorship/introducao');
+    await studentCard.getByRole('button', { name: 'Limpar fases' }).click();
+    const resetDialog = page.getByRole('alertdialog');
+    await expect(resetDialog.getByText('Limpar as fases de Tribute Decline?')).toBeVisible();
+    await resetDialog.getByRole('button', { name: 'Limpar fases' }).click();
+    await expect(studentCard.getByText('Abertura', { exact: true })).toBeVisible();
+
   } finally {
     await Promise.all(extraContexts.map((context) => context.close()));
   }
@@ -423,7 +477,7 @@ visualTest('four browsers complete the class and resume using the same database'
       await page.getByLabel('Your name').fill(student.name);
       await page.getByRole('combobox', { name: /District/ }).selectOption(student.district);
       await press(page, 'Save and join');
-      await expect(page).toHaveURL(address + '/jogo');
+      await expect(page).toHaveURL(address + '/jogo/abertura');
       for (const label of ['Meet your district', 'View your tribute profile', 'Meet your mentor', 'Enter the training room', 'Next']) {
         await press(page, label);
       }
@@ -436,6 +490,11 @@ visualTest('four browsers complete the class and resume using the same database'
     for (const [index, answer] of answers.entries()) {
       await trident.locator(`input[name="answer-${index}"]`).fill(answer);
     }
+    await trident.locator('summary').click();
+    await trident.getByRole('navigation', { name: 'Visited scenes' }).getByRole('link', { name: 'Opening' }).click();
+    await expect(trident.getByText('Read-only scene.', { exact: false })).toBeVisible();
+    await trident.getByRole('link', { name: 'Return to current scene' }).click();
+    await expect(trident.locator('input[name="answer-0"]')).toHaveValue('Seven');
     await press(trident, 'Submit answers');
     const reviews = teacher.getByRole('region', { name: 'Aguardando revisão' });
     const tridentReview = reviews.locator('article').filter({ hasText: 'Joana' });
@@ -456,10 +515,23 @@ visualTest('four browsers complete the class and resume using the same database'
       await press(page, 'Next');
     }
     await press(sword, 'Accept');
+    await expect(sword).toHaveURL(address + '/jogo/pausa-do-convite');
     await expect(sword.getByText('You accepted', { exact: false })).toBeVisible();
+    await sword.goBack();
+    await expect(sword).toHaveURL(address + '/jogo/convite');
+    await expect(sword.getByRole('heading', { name: 'Ampert’s invitation' })).toBeVisible();
+    await expect(sword.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0);
+    await sword.getByRole('link', { name: 'Return to current scene' }).click();
+    await expect(sword).toHaveURL(address + '/jogo/pausa-do-convite');
     await restart();
     await teacher.reload();
     await expect(teacher.getByRole('heading', { name: 'Ensaio de aula' })).toBeVisible();
+    await trident.goto(address + '/jogo/estacao/tridente');
+    await expect(trident.getByText('Read-only scene.', { exact: false })).toBeVisible();
+    await expect(trident.getByText('Seven', { exact: true })).toBeVisible();
+    await expect(trident.getByRole('button', { name: 'Submit answers' })).toHaveCount(0);
+    await trident.getByRole('link', { name: 'Return to current scene' }).click();
+    await expect(trident).toHaveURL(address + '/jogo/pausa-do-treino');
     await sword.reload();
     await expect(sword.getByText('You accepted', { exact: false })).toBeVisible();
 
@@ -470,7 +542,7 @@ visualTest('four browsers complete the class and resume using the same database'
     await expect(axe).toHaveURL(address + '/');
     await axe.getByLabel('Access code').fill(axeCode);
     await press(axe, 'Join');
-    await expect(axe).toHaveURL(address + '/jogo');
+    await expect(axe).toHaveURL(address + '/jogo/convite');
     await expect(axe.getByRole('heading', { name: 'Ampert’s invitation' })).toBeVisible();
   } finally {
     await Promise.all(contexts.map((context) => context.close()));

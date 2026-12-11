@@ -1,8 +1,10 @@
+import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { listClasses, deleteClass, createClass, getClass } from '@/http/operations';
 import type { Classroom } from '@/http/contracts';
 
-export function useClassList(classId: string | undefined, navigate: (path: string) => void) {
+export function useClassList(classId?: string) {
+  const router = useRouter();
   const [classes, setClasses] = useState<Classroom[]>([]);
   const [current, setCurrent] = useState<Classroom>();
   const [confirmDelete, setConfirmDelete] = useState<number>();
@@ -58,7 +60,7 @@ export function useClassList(classId: string | undefined, navigate: (path: strin
     try {
       const classroom = await createClass(new FormData(form).get('name'));
       setClasses((previous) => [{ id: classroom.id, name: classroom.name }, ...previous]);
-      navigate(`/professora/turmas/${classroom.id}`);
+      router.push(`/professora/turmas/${classroom.id}`);
       form.reset();
     } catch (error) {
       report(error);

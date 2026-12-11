@@ -1,7 +1,12 @@
-import { Button, Alert, Badge } from '@/components/ui';
+import { useState } from 'react';
+import {
+  Button, Alert, Badge, AlertDialog, AlertDialogTrigger, AlertDialogContent,
+  AlertDialogTitle, AlertDialogDescription, AlertDialogCancel,
+} from '@/components/ui';
 import { isStation } from '@/content/station-content';
 import { stationLabels } from '@/content/teacher-labels';
 import type { Status, StationId } from '@/http/contracts';
+import { ReopenLatestPhaseDialog } from '../ReopenLatestPhaseDialog';
 import { StationReview } from '../StationReview';
 import { useClassDashboard } from './useClassDashboard';
 import { styles } from './style';
@@ -10,13 +15,16 @@ const sceneLabels = {
   intro: 'Abertura', district: 'Distrito', profile: 'Ficha', mentor: 'Mentor',
   'training-room': 'Sala de treino', ampert: 'Convite de Ampert',
   interview: 'Entrevista em andamento', 'interview-complete': 'Entrevista concluída',
+  'sponsorship-intro': 'Introdução ao patrocínio',
+  'sponsorship-quiz': 'Quiz de patrocínio', 'sponsorship-result': 'Resultado de patrocínio',
   'ampert-pause': 'Pausa após o convite', 'training-pause': 'Pausa após o treino',
 };
 const statusLabels = {
   encounter: 'Atividade pendente', editing: 'Em edição', waiting: 'Aguardando revisão',
   returned: 'Devolvida para correção', escaped: 'Concluída sem bônus', approved: 'Aprovada',
 };
-const attributeLabels = ['Natação', 'Força física', 'Combate', 'Velocidade', 'Camuflagem'];
+const attributeLabels = ['Natação', 'Força física', 'Combate', 'Velocidade', 'Camuflagem', 'Patrocínio'];
+const phaseLabels = { training: 'Treinamento', interview: 'Entrevista', sponsorship: 'Patrocínio' };
 function decision(station: StationId, status: Status) {
   if (status === 'encounter') return '';
   if (station === 'trident') return status === 'escaped' ? 'Treinou sozinho' : 'Aceitou treinar com Maritte';
@@ -25,7 +33,9 @@ function decision(station: StationId, status: Status) {
 }
 
 export function ClassDashboard({ classId, name }: { classId: number; name: string }) {
-  const { summary, busy, offline, error, review } = useClassDashboard(classId);
+  const { summary, busy, offline, error, review, clearProgress, reopenLatestPhase } = useClassDashboard(classId);
+  const [resetStudentId, setResetStudentId] = useState<number>();
+  const [reopeningStudentId, setReopeningStudentId] = useState<number>();
   return <section aria-labelledby="class-name">
     <h2 id="class-name">{name}</h2>
     {offline && <p role="status">{summary ? 'Conexão interrompida. Exibindo a última atualização da turma.' : 'Conexão interrompida. Tentando carregar a turma.'}</p>}
@@ -47,16 +57,38 @@ export function ClassDashboard({ classId, name }: { classId: number; name: strin
           {summary.participants.map((student) => <article key={student.id} className={styles['story']}>
             <h4>{student.name} · Distrito {student.district}</h4>
             <p>Código individual <code>{student.code}</code></p>
+            {student.reopenablePhase && <>
+              <p>Última fase reabrível · <Badge>{phaseLabels[student.reopenablePhase]}</Badge></p>
+              <ReopenLatestPhaseDialog studentName={student.name} phaseLabel={phaseLabels[student.reopenablePhase]}
+                open={reopeningStudentId === student.id} busy={busy || offline} error={error}
+                onOpenChange={(open) => setReopeningStudentId(open ? student.id : undefined)}
+                onReopen={() => reopenLatestPhase(student.id)} />
+            </>}
+            <AlertDialog open={resetStudentId === student.id} onOpenChange={(open) => setResetStudentId(open ? student.id : undefined)}>
+              <AlertDialogTrigger asChild>
+                <Button variant="secondary" disabled={busy || offline}>Limpar fases</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogTitle>Limpar as fases de {student.name}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  O progresso, as escolhas e as respostas deste aluno serão apagados. Ele voltará à Abertura e poderá jogar novamente. O cadastro e o distrito serão mantidos.
+                </AlertDialogDescription>
+                <div className={styles['story-actions']}>
+                  <AlertDialogCancel asChild><Button variant="secondary" disabled={busy}>Cancelar</Button></AlertDialogCancel>
+                  <Button variant="destructive" disabled={busy} onClick={() => void clearProgress(student.id).then((cleared) => {
+                    if (cleared) setResetStudentId(undefined);
+                  })}>Limpar fases</Button>
+                </div>
+              </AlertDialogContent>
+            </AlertDialog>
             <p>Cena atual · <Badge>{isStation(student.scene) ? stationLabels[student.scene] : sceneLabels[student.scene]}</Badge></p>
             <p>Convite de Ampert · {student.ampertChoice === 'accept' ? 'Aceitou' : student.ampertChoice === 'decline' ? 'Recusou' : 'Sem escolha registrada'}</p>
             <ul aria-label="Atributos">
               {student.attributes.map((value, index) => <li key={attributeLabels[index]}>{attributeLabels[index]} <strong>{value}</strong></li>)}
             </ul>
-            {student.encounters.map(({ station, available, status, history, id }) => <section key={station}>
+            {student.encounters.map(({ station, available, status, history }) => <section key={station}>
               <h5>{stationLabels[station]}</h5>
               <p>{available ? statusLabels[status] : 'Histórico anterior à divisão por distrito'}{status !== 'encounter' && ' · ' + decision(station, status)}</p>
-              {available && id !== undefined && (status === 'approved' || status === 'escaped') &&
-                <Button disabled={busy || offline} onClick={() => void review(station, id, 'reopen')}>Reabrir {stationLabels[station]}</Button>}
               {history.length > 0 && <details>
                 <summary>Histórico · {history.length} {history.length === 1 ? 'tentativa' : 'tentativas'}</summary>
                 <ol>

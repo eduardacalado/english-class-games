@@ -1,0 +1,958 @@
+{
+  "title": "English Review – 70 Questions",
+  "totalQuestions": 70,
+  "categories": [
+    {
+      "id": 1,
+      "name": "Months of the Year",
+      "questions": [
+        {
+          "id": 1,
+          "number": 1,
+          "question": "How many months are there in a year?",
+          "options": {
+            "A": "Ten",
+            "B": "Twelve",
+            "C": "Eleven",
+            "D": "Thirteen"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Twelve"
+        },
+        {
+          "id": 2,
+          "number": 2,
+          "question": "What is the first month of the year?",
+          "options": {
+            "A": "March",
+            "B": "February",
+            "C": "December",
+            "D": "January"
+          },
+          "correctOption": "D",
+          "correctAnswer": "January"
+        },
+        {
+          "id": 3,
+          "number": 3,
+          "question": "What is the last month of the year?",
+          "options": {
+            "A": "December",
+            "B": "November",
+            "C": "October",
+            "D": "January"
+          },
+          "correctOption": "A",
+          "correctAnswer": "December"
+        },
+        {
+          "id": 4,
+          "number": 4,
+          "question": "What month comes after March?",
+          "options": {
+            "A": "May",
+            "B": "February",
+            "C": "April",
+            "D": "June"
+          },
+          "correctOption": "C",
+          "correctAnswer": "April"
+        },
+        {
+          "id": 5,
+          "number": 5,
+          "question": "What month comes before September?",
+          "options": {
+            "A": "October",
+            "B": "August",
+            "C": "July",
+            "D": "November"
+          },
+          "correctOption": "B",
+          "correctAnswer": "August"
+        },
+        {
+          "id": 6,
+          "number": 6,
+          "question": "What month is between June and August?",
+          "options": {
+            "A": "May",
+            "B": "April",
+            "C": "September",
+            "D": "July"
+          },
+          "correctOption": "D",
+          "correctAnswer": "July"
+        },
+        {
+          "id": 7,
+          "number": 7,
+          "question": "What month is Christmas in?",
+          "options": {
+            "A": "December",
+            "B": "October",
+            "C": "November",
+            "D": "January"
+          },
+          "correctOption": "A",
+          "correctAnswer": "December"
+        },
+        {
+          "id": 8,
+          "number": 8,
+          "question": "What is the second month of the year?",
+          "options": {
+            "A": "January",
+            "B": "March",
+            "C": "February",
+            "D": "April"
+          },
+          "correctOption": "C",
+          "correctAnswer": "February"
+        },
+        {
+          "id": 9,
+          "number": 9,
+          "question": "What is the tenth month of the year?",
+          "options": {
+            "A": "September",
+            "B": "October",
+            "C": "November",
+            "D": "December"
+          },
+          "correctOption": "B",
+          "correctAnswer": "October"
+        },
+        {
+          "id": 10,
+          "number": 10,
+          "question": "What month comes after April?",
+          "options": {
+            "A": "March",
+            "B": "June",
+            "C": "July",
+            "D": "May"
+          },
+          "correctOption": "D",
+          "correctAnswer": "May"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Prepositions of Place",
+      "questions": [
+        {
+          "id": 11,
+          "number": 1,
+          "question": "Which preposition means “dentro”?",
+          "options": {
+            "A": "On",
+            "B": "Under",
+            "C": "In",
+            "D": "Behind"
+          },
+          "correctOption": "C",
+          "correctAnswer": "In"
+        },
+        {
+          "id": 12,
+          "number": 2,
+          "question": "Which preposition means “embaixo”?",
+          "options": {
+            "A": "Under",
+            "B": "On",
+            "C": "Between",
+            "D": "In"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Under"
+        },
+        {
+          "id": 13,
+          "number": 3,
+          "question": "The picture is hanging ______ the wall.",
+          "options": {
+            "A": "Under",
+            "B": "Between",
+            "C": "In",
+            "D": "On"
+          },
+          "correctOption": "D",
+          "correctAnswer": "On"
+        },
+        {
+          "id": 14,
+          "number": 4,
+          "question": "Which preposition means “atrás”?",
+          "options": {
+            "A": "In front of",
+            "B": "Behind",
+            "C": "Next to",
+            "D": "On"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Behind"
+        },
+        {
+          "id": 15,
+          "number": 5,
+          "question": "Which preposition means “ao lado de”?",
+          "options": {
+            "A": "Between",
+            "B": "Under",
+            "C": "Next to",
+            "D": "In"
+          },
+          "correctOption": "C",
+          "correctAnswer": "Next to"
+        },
+        {
+          "id": 16,
+          "number": 6,
+          "question": "The fish is swimming ______ the aquarium.",
+          "options": {
+            "A": "In",
+            "B": "On",
+            "C": "Under",
+            "D": "Next to"
+          },
+          "correctOption": "A",
+          "correctAnswer": "In"
+        },
+        {
+          "id": 17,
+          "number": 7,
+          "question": "Which preposition means “entre”?",
+          "options": {
+            "A": "Behind",
+            "B": "On",
+            "C": "Under",
+            "D": "Between"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Between"
+        },
+        {
+          "id": 18,
+          "number": 8,
+          "question": "Which preposition means “na frente de”?",
+          "options": {
+            "A": "Behind",
+            "B": "In front of",
+            "C": "Under",
+            "D": "Between"
+          },
+          "correctOption": "B",
+          "correctAnswer": "In front of"
+        },
+        {
+          "id": 19,
+          "number": 9,
+          "question": "The pencil is inside the box. Where is the pencil?",
+          "options": {
+            "A": "Under the box",
+            "B": "Behind the box",
+            "C": "In the box",
+            "D": "Next to the box"
+          },
+          "correctOption": "C",
+          "correctAnswer": "In the box"
+        },
+        {
+          "id": 20,
+          "number": 10,
+          "question": "The shoes are below the bed. Where are the shoes?",
+          "options": {
+            "A": "Under the bed",
+            "B": "On the bed",
+            "C": "In the bed",
+            "D": "Next to the bed"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Under the bed"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Demonstratives – This, That, These, Those",
+      "questions": [
+        {
+          "id": 21,
+          "number": 1,
+          "question": "______ is my pencil. (Near)",
+          "options": {
+            "A": "Those",
+            "B": "That",
+            "C": "These",
+            "D": "This"
+          },
+          "correctOption": "D",
+          "correctAnswer": "This"
+        },
+        {
+          "id": 22,
+          "number": 2,
+          "question": "______ is my house. (Far)",
+          "options": {
+            "A": "That",
+            "B": "This",
+            "C": "These",
+            "D": "Those"
+          },
+          "correctOption": "A",
+          "correctAnswer": "That"
+        },
+        {
+          "id": 23,
+          "number": 3,
+          "question": "______ are my books. (Near)",
+          "options": {
+            "A": "That",
+            "B": "Those",
+            "C": "These",
+            "D": "This"
+          },
+          "correctOption": "C",
+          "correctAnswer": "These"
+        },
+        {
+          "id": 24,
+          "number": 4,
+          "question": "______ are my shoes. (Far)",
+          "options": {
+            "A": "This",
+            "B": "Those",
+            "C": "These",
+            "D": "That"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Those"
+        },
+        {
+          "id": 25,
+          "number": 5,
+          "question": "Which demonstrative is singular and near?",
+          "options": {
+            "A": "Those",
+            "B": "These",
+            "C": "That",
+            "D": "This"
+          },
+          "correctOption": "D",
+          "correctAnswer": "This"
+        },
+        {
+          "id": 26,
+          "number": 6,
+          "question": "Which demonstrative is plural and far?",
+          "options": {
+            "A": "Those",
+            "B": "This",
+            "C": "That",
+            "D": "These"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Those"
+        },
+        {
+          "id": 27,
+          "number": 7,
+          "question": "Which demonstrative is plural and near?",
+          "options": {
+            "A": "This",
+            "B": "That",
+            "C": "These",
+            "D": "Those"
+          },
+          "correctOption": "C",
+          "correctAnswer": "These"
+        },
+        {
+          "id": 28,
+          "number": 8,
+          "question": "Which demonstrative is singular and far?",
+          "options": {
+            "A": "These",
+            "B": "That",
+            "C": "This",
+            "D": "Those"
+          },
+          "correctOption": "B",
+          "correctAnswer": "That"
+        },
+        {
+          "id": 29,
+          "number": 9,
+          "question": "______ are beautiful flowers. (Near)",
+          "options": {
+            "A": "That",
+            "B": "This",
+            "C": "Those",
+            "D": "These"
+          },
+          "correctOption": "D",
+          "correctAnswer": "These"
+        },
+        {
+          "id": 30,
+          "number": 10,
+          "question": "______ is a big mountain. (Far)",
+          "options": {
+            "A": "That",
+            "B": "Those",
+            "C": "These",
+            "D": "This"
+          },
+          "correctOption": "A",
+          "correctAnswer": "That"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Telling the Time",
+      "questions": [
+        {
+          "id": 31,
+          "number": 1,
+          "question": "How do you say 7:00?",
+          "options": {
+            "A": "Six o'clock",
+            "B": "Seven o'clock",
+            "C": "Eight o'clock",
+            "D": "Seven thirty"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Seven o'clock"
+        },
+        {
+          "id": 32,
+          "number": 2,
+          "question": "How do you say 9:30?",
+          "options": {
+            "A": "Nine fifteen",
+            "B": "Eight thirty",
+            "C": "Nine forty-five",
+            "D": "Nine thirty"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Nine thirty"
+        },
+        {
+          "id": 33,
+          "number": 3,
+          "question": "How do you say 10:15?",
+          "options": {
+            "A": "Ten fifteen",
+            "B": "Ten fifty",
+            "C": "Eleven fifteen",
+            "D": "Ten thirty"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Ten fifteen"
+        },
+        {
+          "id": 34,
+          "number": 4,
+          "question": "How do you say 8:45?",
+          "options": {
+            "A": "Eight fifteen",
+            "B": "Nine forty-five",
+            "C": "Eight forty-five",
+            "D": "Eight thirty"
+          },
+          "correctOption": "C",
+          "correctAnswer": "Eight forty-five"
+        },
+        {
+          "id": 35,
+          "number": 5,
+          "question": "How do you say 12:00?",
+          "options": {
+            "A": "Two o'clock",
+            "B": "Twelve o'clock",
+            "C": "Eleven o'clock",
+            "D": "Ten o'clock"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Twelve o'clock"
+        },
+        {
+          "id": 36,
+          "number": 6,
+          "question": "How do you say 3:20?",
+          "options": {
+            "A": "Three twelve",
+            "B": "Two twenty",
+            "C": "Three thirty",
+            "D": "Three twenty"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Three twenty"
+        },
+        {
+          "id": 37,
+          "number": 7,
+          "question": "What time is “half past five”?",
+          "options": {
+            "A": "5:30",
+            "B": "5:15",
+            "C": "5:45",
+            "D": "6:30"
+          },
+          "correctOption": "A",
+          "correctAnswer": "5:30"
+        },
+        {
+          "id": 38,
+          "number": 8,
+          "question": "What time is “a quarter past two”?",
+          "options": {
+            "A": "2:30",
+            "B": "2:45",
+            "C": "2:15",
+            "D": "3:15"
+          },
+          "correctOption": "C",
+          "correctAnswer": "2:15"
+        },
+        {
+          "id": 39,
+          "number": 9,
+          "question": "What time is “a quarter to four”?",
+          "options": {
+            "A": "4:15",
+            "B": "3:45",
+            "C": "4:45",
+            "D": "3:15"
+          },
+          "correctOption": "B",
+          "correctAnswer": "3:45"
+        },
+        {
+          "id": 40,
+          "number": 10,
+          "question": "What time is “six thirty”?",
+          "options": {
+            "A": "6:13",
+            "B": "7:30",
+            "C": "6:03",
+            "D": "6:30"
+          },
+          "correctOption": "D",
+          "correctAnswer": "6:30"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Plural of Words Ending in Y",
+      "questions": [
+        {
+          "id": 41,
+          "number": 1,
+          "question": "What is the plural of “baby”?",
+          "options": {
+            "A": "Babys",
+            "B": "Babyes",
+            "C": "Babies",
+            "D": "Babyeses"
+          },
+          "correctOption": "C",
+          "correctAnswer": "Babies"
+        },
+        {
+          "id": 42,
+          "number": 2,
+          "question": "What is the plural of “city”?",
+          "options": {
+            "A": "Cities",
+            "B": "Citys",
+            "C": "Cityes",
+            "D": "Citis"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Cities"
+        },
+        {
+          "id": 43,
+          "number": 3,
+          "question": "What is the plural of “family”?",
+          "options": {
+            "A": "Familys",
+            "B": "Familis",
+            "C": "Familyes",
+            "D": "Families"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Families"
+        },
+        {
+          "id": 44,
+          "number": 4,
+          "question": "What is the plural of “boy”?",
+          "options": {
+            "A": "Boies",
+            "B": "Boys",
+            "C": "Boyes",
+            "D": "Bois"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Boys"
+        },
+        {
+          "id": 45,
+          "number": 5,
+          "question": "What is the plural of “toy”?",
+          "options": {
+            "A": "Toies",
+            "B": "Toyes",
+            "C": "Toys",
+            "D": "Tois"
+          },
+          "correctOption": "C",
+          "correctAnswer": "Toys"
+        },
+        {
+          "id": 46,
+          "number": 6,
+          "question": "What is the plural of “story”?",
+          "options": {
+            "A": "Stories",
+            "B": "Storys",
+            "C": "Storyes",
+            "D": "Storis"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Stories"
+        },
+        {
+          "id": 47,
+          "number": 7,
+          "question": "What is the plural of “party”?",
+          "options": {
+            "A": "Partys",
+            "B": "Partyes",
+            "C": "Partis",
+            "D": "Parties"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Parties"
+        },
+        {
+          "id": 48,
+          "number": 8,
+          "question": "What is the plural of “day”?",
+          "options": {
+            "A": "Daies",
+            "B": "Days",
+            "C": "Dayes",
+            "D": "Dais"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Days"
+        },
+        {
+          "id": 49,
+          "number": 9,
+          "question": "What is the plural of “key”?",
+          "options": {
+            "A": "Keies",
+            "B": "Keyes",
+            "C": "Keys",
+            "D": "Keis"
+          },
+          "correctOption": "C",
+          "correctAnswer": "Keys"
+        },
+        {
+          "id": 50,
+          "number": 10,
+          "question": "What is the plural of “butterfly”?",
+          "options": {
+            "A": "Butterflies",
+            "B": "Butterflys",
+            "C": "Butterflyes",
+            "D": "Butterflyies"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Butterflies"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Family Members",
+      "questions": [
+        {
+          "id": 51,
+          "number": 1,
+          "question": "Who is your mother's mother?",
+          "options": {
+            "A": "Aunt",
+            "B": "Sister",
+            "C": "Cousin",
+            "D": "Grandmother"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Grandmother"
+        },
+        {
+          "id": 52,
+          "number": 2,
+          "question": "Who is your father's father?",
+          "options": {
+            "A": "Grandfather",
+            "B": "Uncle",
+            "C": "Brother",
+            "D": "Cousin"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Grandfather"
+        },
+        {
+          "id": 53,
+          "number": 3,
+          "question": "Who is your mother's sister?",
+          "options": {
+            "A": "Mother",
+            "B": "Cousin",
+            "C": "Aunt",
+            "D": "Grandmother"
+          },
+          "correctOption": "C",
+          "correctAnswer": "Aunt"
+        },
+        {
+          "id": 54,
+          "number": 4,
+          "question": "Who is your father's brother?",
+          "options": {
+            "A": "Grandfather",
+            "B": "Uncle",
+            "C": "Father",
+            "D": "Brother"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Uncle"
+        },
+        {
+          "id": 55,
+          "number": 5,
+          "question": "Who is your aunt's daughter?",
+          "options": {
+            "A": "Sister",
+            "B": "Mother",
+            "C": "Niece",
+            "D": "Cousin"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Cousin"
+        },
+        {
+          "id": 56,
+          "number": 6,
+          "question": "Who is your uncle's son?",
+          "options": {
+            "A": "Cousin",
+            "B": "Brother",
+            "C": "Nephew",
+            "D": "Father"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Cousin"
+        },
+        {
+          "id": 57,
+          "number": 7,
+          "question": "What is your brother's daughter called?",
+          "options": {
+            "A": "Aunt",
+            "B": "Sister",
+            "C": "Niece",
+            "D": "Grandmother"
+          },
+          "correctOption": "C",
+          "correctAnswer": "Niece"
+        },
+        {
+          "id": 58,
+          "number": 8,
+          "question": "What is your sister's son called?",
+          "options": {
+            "A": "Uncle",
+            "B": "Nephew",
+            "C": "Grandfather",
+            "D": "Brother"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Nephew"
+        },
+        {
+          "id": 59,
+          "number": 9,
+          "question": "What do we call a mother and a father together?",
+          "options": {
+            "A": "Cousins",
+            "B": "Grandparents",
+            "C": "Children",
+            "D": "Parents"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Parents"
+        },
+        {
+          "id": 60,
+          "number": 10,
+          "question": "What do we call a grandfather and a grandmother together?",
+          "options": {
+            "A": "Grandparents",
+            "B": "Parents",
+            "C": "Siblings",
+            "D": "Cousins"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Grandparents"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Numbers",
+      "questions": [
+        {
+          "id": 61,
+          "number": 1,
+          "question": "What number comes after nineteen?",
+          "options": {
+            "A": "Eighteen",
+            "B": "Twenty",
+            "C": "Twenty-one",
+            "D": "Ninety"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Twenty"
+        },
+        {
+          "id": 62,
+          "number": 2,
+          "question": "What number comes before fifty?",
+          "options": {
+            "A": "Fifty-one",
+            "B": "Forty",
+            "C": "Fifty-nine",
+            "D": "Forty-nine"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Forty-nine"
+        },
+        {
+          "id": 63,
+          "number": 3,
+          "question": "What number is between thirty and thirty-two?",
+          "options": {
+            "A": "Thirty-one",
+            "B": "Twenty-nine",
+            "C": "Thirty-three",
+            "D": "Forty-one"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Thirty-one"
+        },
+        {
+          "id": 64,
+          "number": 4,
+          "question": "How do you say 37 in English?",
+          "options": {
+            "A": "Seventy-three",
+            "B": "Thirty-six",
+            "C": "Thirty-seven",
+            "D": "Thirteen-seven"
+          },
+          "correctOption": "C",
+          "correctAnswer": "Thirty-seven"
+        },
+        {
+          "id": 65,
+          "number": 5,
+          "question": "How do you say 82 in English?",
+          "options": {
+            "A": "Twenty-eight",
+            "B": "Eighty-two",
+            "C": "Eighty-three",
+            "D": "Eighteen"
+          },
+          "correctOption": "B",
+          "correctAnswer": "Eighty-two"
+        },
+        {
+          "id": 66,
+          "number": 6,
+          "question": "How do you say 99 in English?",
+          "options": {
+            "A": "Nineteen",
+            "B": "Ninety",
+            "C": "Nine",
+            "D": "Ninety-nine"
+          },
+          "correctOption": "D",
+          "correctAnswer": "Ninety-nine"
+        },
+        {
+          "id": 67,
+          "number": 7,
+          "question": "What is twelve plus eight?",
+          "options": {
+            "A": "Twenty",
+            "B": "Eighteen",
+            "C": "Twenty-two",
+            "D": "Sixteen"
+          },
+          "correctOption": "A",
+          "correctAnswer": "Twenty"
+        },
+        {
+          "id": 68,
+          "number": 8,
+          "question": "What is thirty minus ten?",
+          "options": {
+            "A": "Forty",
+            "B": "Ten",
+            "C": "Twenty",
+            "D": "Thirty"
+          },
+          "correctOption": "C",
+          "correctAnswer": "Twenty"
+        },
+        {
+          "id": 69,
+          "number": 9,
+          "question": "Which number is “fifty-six”?",
+          "options": {
+            "A": "65",
+            "B": "56",
+            "C": "66",
+            "D": "55"
+          },
+          "correctOption": "B",
+          "correctAnswer": "56"
+        },
+        {
+          "id": 70,
+          "number": 10,
+          "question": "Which number is “seventy-four”?",
+          "options": {
+            "A": "47",
+            "B": "64",
+            "C": "77",
+            "D": "74"
+          },
+          "correctOption": "D",
+          "correctAnswer": "74"
+        }
+      ]
+    }
+  ]
+}

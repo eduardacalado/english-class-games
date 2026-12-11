@@ -5,6 +5,7 @@ export const profiles = [
 ];
 
 const nextScenes = new Map([
+  ['interview-complete', 'sponsorship-intro'],
   ['intro', 'district'],
   ['district', 'profile'],
   ['profile', 'mentor'],

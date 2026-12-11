@@ -29,7 +29,8 @@ Mantenha a interface do aluno em inglês e o painel da professora em português.
 
 ## Regras de código
 
-- Organize cada página ou componente em uma pasta com `index.tsx` para JSX e composição e `style.ts` para expor as classes do CSS Module. Use `useNome.ts` quando houver estado, efeitos ou coordenação de eventos. Coloque regras puras em funções independentes do React.
+- Cada `page.tsx` deve compor a própria tela. Deixe no arquivo da rota a estrutura, o conteúdo e as ações principais da página. Use `_components/` para partes com responsabilidade própria, como formulários, gráficos e diálogos, mesmo quando usadas em uma única rota. Se um componente concentra toda a composição exclusiva da tela, mova essa composição para `page.tsx`.
+- Organize cada componente em uma pasta com `index.tsx` para JSX e `style.ts` para expor as classes do CSS Module. Use `useNome.ts` quando houver estado, efeitos ou coordenação de eventos. Coloque regras puras em funções independentes do React.
 - Mantenha a apresentação dependente de propriedades e concentre as chamadas ao servidor em `src/http/`. Use tipos explícitos nos contratos, preserve HTML semântico e confira foco, teclado e layouts estreitos.
 - Mantenha o domínio independente de Next.js e SQLite. Passe as dependências de persistência aos casos de uso. Preserve as transações e obtenha a identidade pela sessão autenticada. Valide transições, permissões e recompensas no servidor e preserve dados existentes ao migrar.
 - Dê nomes que expressem responsabilidade e extraia módulos quando houver uma fronteira clara ou reutilização real. Prefira funções pequenas e dependências explícitas.

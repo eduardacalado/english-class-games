@@ -79,6 +79,7 @@ export function createApi(game, { secure }) {
   }
 
   return async function handleRequest(request, segments) {
+    const receivedAt = Date.now();
     const head = request.method === 'HEAD';
     try {
       const { body, error } = await readJson(request);
@@ -87,7 +88,7 @@ export function createApi(game, { secure }) {
       const sessionHash = game.sessionHash(token);
       const session = game.currentSession(sessionHash);
       const route = matchRoute(routes, head ? 'GET' : request.method, segments);
-      if (route) return respond(route.handle({ body, session, sessionHash, params: route.params }), head);
+      if (route) return respond(route.handle({ body, session, sessionHash, receivedAt, params: route.params }), head);
       const prefix = segments[0]?.toLowerCase();
       const accessError = prefix === 'admin' ? teacherErrorResponse(sessionAccess(session, 'teacher'))
         : prefix === 'student' && segments.length > 1 ? studentErrorResponse(game.authorizeStation(session, segments[1]).error) : undefined;

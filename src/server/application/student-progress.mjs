@@ -1,6 +1,6 @@
 import { isCompleted } from '../domain/station-rules.mjs';
 
-export function studentProgress({ baseAttributes, stations, profileById, findAmpertChoice, findInterview }) {
+export function studentProgress({ baseAttributes, stations, profileById, findAmpertChoice, findInterview, visitedScenes, sponsorshipFor }) {
   function stationProgress(session) {
     const attributes = baseAttributes[session.profileId];
     const progress = { combat: attributes[2], camouflage: attributes[4], completedStations: [] };
@@ -13,11 +13,13 @@ export function studentProgress({ baseAttributes, stations, profileById, findAmp
   }
 
   function studentSession(session) {
+    const sponsorship = sponsorshipFor(session.participant_id);
     const interview = session.scene === 'interview' ? findInterview(session.participant_id) : undefined;
     return {
       ...(interview && {
         interview: { position: interview.position, question: JSON.parse(interview.questions)[interview.position - 1] },
       }),
+      ...(sponsorship !== undefined && { sponsorship }),
       role: 'student',
       name: session.name,
       profileId: session.profileId,
@@ -30,5 +32,18 @@ export function studentProgress({ baseAttributes, stations, profileById, findAmp
   }
 
 
-  return { stationProgress, studentSession };
+  function studentJourney(session) {
+    const id = session.participant_id;
+    const scenes = visitedScenes(id);
+    const station = profileById.get(session.profileId).station;
+    const lastAttempt = scenes.includes(station) ? stations.get(station).history(id)[0] : undefined;
+    const interview = scenes.includes('interview-complete') ? findInterview(id) : undefined;
+    return {
+      scenes,
+      ...(lastAttempt && { stationResult: { status: lastAttempt.status, answers: lastAttempt.answers } }),
+      ...(interview && { interviewQuestions: JSON.parse(interview.questions) }),
+    };
+  }
+
+  return { stationProgress, studentSession, studentJourney };
 }

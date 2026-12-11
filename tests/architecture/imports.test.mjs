@@ -65,3 +65,44 @@ test('dependencies point towards public contracts or inward to game rules', () =
   expect(violations).toEqual([]);
   expect(imports('src/server/next-api.mjs')).toContain('server-only');
 });
+
+test.each([
+  ['src/app/(student)/page.tsx', ['StudentAccess']],
+  ['src/app/(student)/cadastro/page.tsx', ['StudentRegistration']],
+  ['src/app/(teacher)/professora/page.tsx', ['ClassList']],
+  ['src/app/(teacher)/professora/turmas/[turmaId]/page.tsx', ['ClassDashboard', 'DeleteClassDialog']],
+])('%s composes its route-specific content', (page, components) => {
+  const dependencies = imports(page).map((specifier) => specifier.split('/').at(-1));
+  expect(dependencies).toEqual(expect.arrayContaining(components));
+});
+
+test.each([
+  ['abertura', []],
+  ['distrito', []],
+  ['ficha', ['AttributeChart']],
+  ['mentor', ['Dialogue']],
+  ['treino', ['AttributeChart']],
+  ['estacao/[estacao]', ['Alert', 'Button', 'Choices', 'Dialogue', 'Input', 'Label']],
+  ['convite', ['Choices', 'Dialogue']],
+  ['pausa-do-convite', []],
+  ['pausa-do-treino', []],
+  ['entrevista', []],
+])('the %s route owns its scene markup', (route, visualBlocks) => {
+  const path = 'src/app/(student)/jogo/' + route + '/page.tsx';
+  const source = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+  const localComponents = new Set();
+  const tags = [];
+  function visit(node) {
+    if (ts.isFunctionDeclaration(node) && node.name) localComponents.add(node.name.text);
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      tags.push(node.tagName.getText(source));
+    }
+    node.forEachChild(visit);
+  }
+  visit(source);
+  expect(tags).toContain('GameScene');
+  expect(tags.some((tag) => /^[a-z]/.test(tag))).toBe(true);
+  const sharedComponents = new Set(['GameScene', ...visualBlocks]);
+  expect(tags.filter((tag) => /^[A-Z]/.test(tag) && !localComponents.has(tag) && !sharedComponents.has(tag)))
+    .toEqual([]);
+});

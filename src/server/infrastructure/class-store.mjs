@@ -1,3 +1,5 @@
+import { migrateSponsorship } from './sponsorship-store.mjs';
+import { migrateSceneHistory } from './scene-history.mjs';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -91,6 +93,8 @@ export function openDatabase(path) {
       WHERE profile_id = ? AND scene IN ('trident', 'axe', 'sword') AND scene <> ?
     `);
     for (const { id, station } of profiles) relocate.run(id, station);
+    migrateSceneHistory(db);
+    migrateSponsorship(db);
   }).immediate();
   return db;
 }
@@ -103,6 +107,40 @@ export function classStore(db) {
   const removeAttempts = db.prepare('DELETE FROM station_attempts WHERE participant_id IN (SELECT id FROM participants WHERE class_id = ?)');
   const removeParticipants = db.prepare('DELETE FROM participants WHERE class_id = ?');
   const removeClass = db.prepare('DELETE FROM classes WHERE id = ?');
+  const participantInClass = db.prepare('SELECT 1 FROM participants WHERE id = ? AND class_id = ?');
+  const participantProgress = db.prepare(`
+    SELECT p.id, p.profile_id AS profileId, a.choice AS ampertChoice
+    FROM participants p LEFT JOIN ampert_choices a ON a.participant_id = p.id
+    WHERE p.id = ? AND p.class_id = ?
+  `);
+  const hasSponsorshipAttempt = db.prepare('SELECT 1 FROM sponsorship_attempts WHERE participant_id = ?');
+  const hasInterview = db.prepare('SELECT 1 FROM interviews WHERE participant_id = ?');
+  const latestStationAttempt = db.prepare(`
+    SELECT id, status, reopened_at FROM station_attempts
+    WHERE participant_id = ? AND station = ? ORDER BY id DESC LIMIT 1
+  `);
+  const reopenStationAttempt = db.prepare(`
+    UPDATE station_attempts SET reopened_at = ? WHERE id = ? AND participant_id = ?
+      AND reopened_at IS NULL AND status IN ('approved', 'escaped')
+  `);
+  const clearInterview = db.prepare('DELETE FROM interviews WHERE participant_id = ?');
+  const clearSponsorship = db.prepare('DELETE FROM sponsorship_attempts WHERE participant_id = ?');
+  const clearInterviewScenes = db.prepare(`
+    DELETE FROM visited_scenes WHERE participant_id = ?
+      AND scene IN ('interview', 'interview-complete', 'sponsorship-intro', 'sponsorship-quiz', 'sponsorship-result')
+  `);
+  const clearSponsorshipScenes = db.prepare(`
+    DELETE FROM visited_scenes WHERE participant_id = ?
+      AND scene IN ('sponsorship-intro', 'sponsorship-quiz', 'sponsorship-result')
+  `);
+  const moveStudentTo = db.prepare('UPDATE participants SET scene = ? WHERE id = ? AND class_id = ?');
+  const clearStudentChoices = db.prepare('DELETE FROM ampert_choices WHERE participant_id = ?');
+  const clearStudentAttempts = db.prepare('DELETE FROM station_attempts WHERE participant_id = ?');
+  const clearStudentInterview = db.prepare('DELETE FROM interviews WHERE participant_id = ?');
+  const clearStudentSponsorship = db.prepare('DELETE FROM sponsorship_attempts WHERE participant_id = ?');
+  const clearStudentHistory = db.prepare('DELETE FROM visited_scenes WHERE participant_id = ?');
+  const restartStudent = db.prepare("UPDATE participants SET scene = 'intro' WHERE id = ? AND class_id = ?");
+  const rememberIntro = db.prepare("INSERT OR IGNORE INTO visited_scenes (participant_id, scene) VALUES (?, 'intro')");
   const enroll = db.prepare('INSERT INTO participants (class_id, name, code, profile_id) VALUES (?, ?, ?, ?)');
   const findByCode = db.prepare('SELECT id, name FROM classes WHERE join_code = ?');
   const enrollmentCount = db.prepare('SELECT COUNT(*) FROM participants WHERE class_id = ?').pluck();
@@ -120,6 +158,16 @@ export function classStore(db) {
     return { ...classroom, participants: includeScene ? participants : participants.map(({ scene, ...student }) => student) };
   }
 
+  function reopenablePhase(participantId, classId) {
+    const participant = participantProgress.get(participantId, classId);
+    if (!participant) return;
+    if (hasSponsorshipAttempt.get(participantId)) return 'sponsorship';
+    if (hasInterview.get(participantId)) return 'interview';
+    const station = profiles.find(({ id }) => id === participant.profileId)?.station;
+    const attempt = station && latestStationAttempt.get(participantId, station);
+    if (attempt && attempt.reopened_at === null && ['approved', 'escaped'].includes(attempt.status)) return 'training';
+  }
+
   return {
     get,
     list: () => db.prepare('SELECT id, name FROM classes ORDER BY id DESC').all(),
@@ -134,6 +182,44 @@ export function classStore(db) {
       removeAttempts.run(id);
       removeParticipants.run(id);
       return removeClass.run(id).changes === 1;
+    }).immediate,
+    clearStudentProgress: db.transaction((classId, participantId) => {
+      if (!participantInClass.get(participantId, classId)) return false;
+      clearStudentChoices.run(participantId);
+      clearStudentAttempts.run(participantId);
+      clearStudentInterview.run(participantId);
+      clearStudentSponsorship.run(participantId);
+      clearStudentHistory.run(participantId);
+      restartStudent.run(participantId, classId);
+      rememberIntro.run(participantId);
+      return true;
+    }).immediate,
+    reopenablePhase,
+    reopenLatestPhase: db.transaction((classId, participantId) => {
+      const participant = participantProgress.get(participantId, classId);
+      if (!participant) return;
+
+      if (hasSponsorshipAttempt.get(participantId)) {
+        clearSponsorship.run(participantId);
+        clearSponsorshipScenes.run(participantId);
+        moveStudentTo.run('sponsorship-intro', participantId, classId);
+        return { phase: 'sponsorship', scene: 'sponsorship-intro' };
+      }
+
+      if (hasInterview.get(participantId)) {
+        clearInterview.run(participantId);
+        clearInterviewScenes.run(participantId);
+        const scene = participant.ampertChoice ? 'ampert-pause' : 'training-pause';
+        moveStudentTo.run(scene, participantId, classId);
+        return { phase: 'interview', scene };
+      }
+
+      const station = profiles.find(({ id }) => id === participant.profileId)?.station;
+      const attempt = station && latestStationAttempt.get(participantId, station);
+      if (!attempt || attempt.reopened_at !== null || !['approved', 'escaped'].includes(attempt.status)) return false;
+      if (reopenStationAttempt.run(Date.now(), attempt.id, participantId).changes !== 1) return false;
+      moveStudentTo.run('training-room', participantId, classId);
+      return { phase: 'training', scene: 'training-room' };
     }).immediate,
     enroll: db.transaction((joinCode, name, profileId) => {
       const classroom = findByCode.get(joinCode);

@@ -2,8 +2,8 @@
 
 Retomar em: etapas/10-migracao-next.md
 Estado: migração para Next.js concluída, com aceite em celular físico confirmado pela usuária.
-Última evidência: a organização em `src/app/` passou nos 33 testes Jest, no build e nos dois cenários Playwright. O aceite HTTPS em celular físico foi confirmado antes dessa reorganização.
-Próxima ação concreta: para a próxima aula, iniciar o servidor com o banco da turma e abrir o túnel HTTPS seguindo o README.
+Última evidência: após a troca das artes, `npm test` passou (13 suítes, 63 testes), `npm run build` e `git diff --check` passaram; o servidor local entregou a nova imagem com status 200.
+Próxima ação concreta: ao implementar a fase da Arena, usar a arte preservada em `src/assets/arena-background.png`.
 
 | Etapa | Estado |
 |---|---|
@@ -24,6 +24,51 @@ Próxima ação concreta: para a próxima aula, iniciar o servidor com o banco d
 - `src/http/` reúne os contratos e as chamadas do navegador. `src/server/` mantém domínio, casos de uso, transporte e SQLite. O alias `@/` aponta para `src/` e o teste de arquitetura verifica os imports entre as camadas.
 
 - A reorganização passou em `npm test` (33 testes), no build de produção, em `npm run typecheck`, nos dois cenários do Playwright com Chromium e em `git diff --check`.
+
+## Quiz de patrocínio
+
+- A regra de tempo foi ajustada: cada pergunta tem 15 segundos. Cada resposta aceita renova o prazo, e o bônus de velocidade usa a média do tempo restante nas sete respostas.
+- Verificações desta correção: `npm test` passou com Node 20.19.2, incluindo build de produção e 13 suítes/60 testes Jest; `git diff --check` passou. Os dois cenários Playwright da implementação anterior passaram antes desta correção do prazo.
+- O aceite anterior cobriu prazo, retomada, resposta repetida, resultado e leitura após o quiz.
+
+## Limpeza das fases pelo painel da professora
+
+- **Limpar fases** no cartão do aluno apaga escolhas de Ampert, entrevista, tentativas de estação, resultado de patrocínio e histórico de cenas; conserva nome, código, turma e distrito, e reposiciona a sessão ativa na Abertura.
+- A rota `DELETE /api/admin/classes/:id/participants/:participantId/progress` exige sessão de professora e limita a limpeza ao aluno daquela turma. A confirmação avisa que o aluno poderá começar novamente.
+- `npm test` passou com build de produção, 13 suítes e 62 testes. Os dois cenários Playwright passaram; o cenário visual foi executado isoladamente depois de ajustar seu limite de tempo para incluir os sete cronômetros individuais. `git diff --check` passou.
+- O aluno indicado foi localizado no banco ativo na tela de resultado de Sponsorship. A tentativa e a recompensa foram removidas em transação, e a cena atual foi alterada para `sponsorship-intro`; a matrícula, o distrito e as etapas anteriores foram preservados.
+
+## Reabrir última fase
+
+- O botão do cartão do aluno escolhe a fase pela última atividade persistida: Patrocínio, Entrevista ou Treinamento. A confirmação explica quais respostas são removidas, e a sessão do aluno retorna ao início da fase. A reabertura do treinamento mantém a tentativa anterior no histórico.
+- `POST /api/admin/classes/:id/participants/:participantId/reopen-latest-phase` exige sessão da professora e valida que o aluno pertence à turma. O painel recebe a fase elegível junto ao progresso e não oferece a ação quando não há atividade que possa ser reaberta.
+- A conclusão da entrevista leva à apresentação de Sponsorship. A apresentação, o quiz e o resultado usam a imagem fornecida pela usuária como fundo. O relógio é iniciado pelo botão **Start quiz**.
+- Depois da apresentação, o aluno inicia uma tentativa com sete perguntas sorteadas do banco privado de 70 questões. Cada pergunta tem seu próprio prazo de 15 segundos, renovado após uma resposta. O servidor conserva as perguntas, respostas, tempos de resposta e resultado no SQLite.
+- O resultado aplica acertos e bônus de velocidade, com nota de 1 a 12 e patrocínio de 0 a 2. A ficha e o painel mostram o atributo após a fase. As rotas do quiz e do resultado usam a mesma regra de retomada e leitura do histórico.
+- O controle **Reabrir última fase** foi ampliado para identificar a última etapa concluída ou iniciada entre Treinamento, Entrevista e Sponsorship. O servidor remove os dados da fase selecionada e as cenas visitadas posteriores, preservando inscrição, distrito e progresso anterior; tentativas de treinamento permanecem no histórico.
+- Verificações desta alteração: `npm test` passou com 13 suítes e 63 testes; `npm run build` passou; o cenário visual Playwright passou isoladamente; `git diff --check` passou. Os testes de integração também cobriram reabrir as três fases em sequência e autorização da professora.
+- A fase Sponsorship usa agora a imagem anexada do centro de treinamento. A imagem anterior do monumento foi preservada em `src/assets/arena-background.png` para uso na futura fase da arena.
+- A nova arte foi incluída no build como `sponsorship-background.517ed366.png`, e o servidor local a entregou com status 200. `git diff --check` passou.
+
+## Composição das cenas do jogo
+
+- Os arquivos `page.tsx` de abertura, distrito, ficha, mentor, treino, convite, pausas e entrevista agora contêm a marcação e as ações de cada cena. A rota dinâmica de estação mantém as duas composições, jogável e de leitura, no mesmo `page.tsx`. O hook e os estilos da estação ficam junto da rota.
+- `GameScene` fornece a moldura compartilhada. Controles, diálogos e gráficos continuam como blocos visuais. O teste de arquitetura verifica a presença de marcação nas rotas e permite somente os blocos visuais e as funções locais previstos para cada página.
+- `npm test` passou com 50 testes e build de produção no pretest. Os dois cenários Playwright passaram no mesmo build, e `git diff --check` passou.
+
+## Rotas das cenas e leitura do histórico
+
+- `src/app/(student)/jogo/` contém as rotas das etapas e o layout compartilhado. `/jogo` resolve a cena salva, e o menu lista cenas visitadas. Os controles de jogada só aparecem na cena atual. Uma URL de etapa futura volta à rota salva.
+- `src/server/infrastructure/scene-history.mjs` registra cada cena visitada na transação que muda o progresso e recupera, em bancos antigos, as cenas dedutíveis da posição e dos dados salvos. `GET /api/student/journey` entrega o histórico do próprio aluno e os dados de leitura sem expor o gabarito.
+- A revisita deixa o progresso intacto. Respostas enviadas continuam no SQLite. Um rascunho de exercício é mantido enquanto o aluno alterna cenas na mesma aba.
+- O build de produção, `npm test --ignore-scripts` contra esse build (50 testes), `CHROME_BIN=/usr/bin/google-chrome npx playwright test` (dois cenários) e `git diff --check` passaram. O navegador cobriu Voltar e recarga em cena visitada, bloqueio de rota futura, preservação do rascunho, leitura da estação e entrevista, e histórico após reinício.
+- A primeira rodada identificou uma consulta ainda aberta durante a migração SQLite e tempos insuficientes nas suítes longas. A migração passou a ler os registros antes de gravar, e os limites dos testes foram ajustados. Os traces das primeiras execuções estão em `/tmp/hgc-next-traces/`.
+
+## Composição das páginas
+
+- Os cinco arquivos `page.tsx` compõem as telas de acesso, cadastro, jogo, lista de turmas e detalhe da turma. A sessão do aluno é tratada por `useStudentRoute`, e a moldura da professora é compartilhada por `TeacherShell`.
+- O teste de arquitetura cobre a composição de cada rota. Os formulários, as cenas, a lista, o painel e o diálogo de exclusão continuam como componentes.
+- `npm test` passou com 38 testes e build de produção. Os dois cenários Playwright passaram nesse build, e `git diff --check` passou.
 
 ## Migração para Next.js
 

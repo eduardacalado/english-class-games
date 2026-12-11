@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getDashboard, reviewAttempt } from '@/http/operations';
+import { clearStudentProgress, getDashboard, reopenLatestStudentPhase, reviewAttempt } from '@/http/operations';
 import type { Dashboard, ReviewAction, StationId } from '@/http/contracts';
 
 export function useClassDashboard(classId: number) {
@@ -40,5 +40,33 @@ export function useClassDashboard(classId: number) {
     }
   }
 
-  return { summary, busy, offline, error, review };
+  async function clearProgress(studentId: number) {
+    setBusy(true);
+    setError('');
+    try {
+      await clearStudentProgress(classId, studentId);
+      return true;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Falha na conexão.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reopenLatestPhase(studentId: number) {
+    setBusy(true);
+    setError('');
+    try {
+      await reopenLatestStudentPhase(classId, studentId);
+      return true;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Falha na conexão.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return { summary, busy, offline, error, review, clearProgress, reopenLatestPhase };
 }

@@ -102,15 +102,19 @@ export function useSession(role: Session['role']) {
       if (destination && 'interviewPosition' in destination) {
         const updated = await progressInterview(destination.interviewPosition);
         setSession((current) => current === student ? updated : current);
+        return updated.scene;
       } else if (destination && 'ampertChoice' in destination) {
         const updated = await chooseAmpert(destination.ampertChoice);
         setSession((current) => current === student ? updated : current);
+        return updated.scene;
       } else if (destination && 'station' in destination) {
         const updated = await navigateStation(destination.station, destination.action);
         setSession((current) => current === student ? updated : current);
+        return updated.scene;
       } else {
         const { scene } = await advanceScene(student.scene);
         setSession((current) => current === student ? { ...student, scene } : current);
+        return scene;
       }
     } catch (error) {
       report(error);

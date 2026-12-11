@@ -2,7 +2,23 @@ import { json } from './result.mjs';
 import { sessionAccess } from '../application/sessions.mjs';
 import { studentErrorResponse } from './access.mjs';
 
-export function mountProgressRoutes(api, { advanceStudent, answerInvitation, progressInterview }) {
+export function mountProgressRoutes(api, { advanceStudent, answerInvitation, progressInterview, studentJourney, quiz }) {
+  const quizAction = (action) => ({ session, body, receivedAt }) => {
+    const accessError = studentErrorResponse(sessionAccess(session, 'student'));
+    if (accessError) return accessError;
+    const result = quiz(session, action, body, receivedAt);
+    return result ? json(result) : json({ error: 'Complete the interview first.' }, 409);
+  };
+  api.get('/student/sponsorship', quizAction('read'));
+  api.post('/student/sponsorship/start', quizAction('start'));
+  api.post('/student/sponsorship/answer', quizAction('answer'));
+
+  api.get('/student/journey', ({ session }) => {
+    const accessError = studentErrorResponse(sessionAccess(session, 'student'));
+    if (accessError) return accessError;
+    return json(studentJourney(session));
+  });
+
   api.post('/student/advance', (req) => {
     const session = req.session;
     const accessError = studentErrorResponse(sessionAccess(session, 'student'));

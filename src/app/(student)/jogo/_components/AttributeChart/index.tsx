@@ -3,7 +3,9 @@ import { styles } from './style';
 
 export function AttributeChart({ values }: { values: readonly number[] }) {
   const maximum = Math.max(3, ...values);
-  return <ul className={styles['attributes']} aria-label="Training attributes">
+ 
+ 
+ return <ul className={styles['attributes']} aria-label="Training attributes">
     {attributeLabels.map((label, index) => {
       const value = values[index];
       return <li key={label}>

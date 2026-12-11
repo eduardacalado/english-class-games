@@ -3,7 +3,7 @@ export const stationIds = ['trident', 'axe', 'sword'] as const;
 export type StationId = typeof stationIds[number];
 
 export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
-  | 'ampert' | 'ampert-pause' | 'training-pause' | 'interview' | 'interview-complete';
+  | 'ampert' | 'ampert-pause' | 'training-pause' | 'interview' | 'interview-complete' | 'sponsorship-intro' | 'sponsorship-quiz' | 'sponsorship-result';
 export type AmpertChoice = 'accept' | 'decline';
 export type StoryAction = { station: StationId; action: 'open' | 'leave' }
   | { ampertChoice: AmpertChoice } | { interviewPosition: number };
@@ -19,6 +19,7 @@ export type StudentSession = {
   availableStation: StationId;
   interview?: { position: number; question: string };
   ampertChoice?: AmpertChoice;
+  sponsorship?: number;
 };
 
 export type Review = {
@@ -61,5 +62,20 @@ export type Dashboard = {
     ampertChoice: AmpertChoice | null;
     attributes: number[];
     encounters: Encounter[];
+    reopenablePhase?: 'training' | 'interview' | 'sponsorship';
   }[];
+};
+
+export type StudentJourney = {
+  scenes: Scene[];
+  stationResult?: { status: Status; answers: string[] };
+  interviewQuestions?: string[];
+};
+
+export type SponsorshipResult = { correct: number; bonus: number; score: number; sponsorship: number };
+export type SponsorshipState = { result: SponsorshipResult } | {
+  position: number;
+  question: string;
+  options: Record<string, string>;
+  remainingMs: number;
 };

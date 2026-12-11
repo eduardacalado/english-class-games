@@ -1,4 +1,5 @@
 export function gameStore(db) {
+  const visitedScenes = db.prepare('SELECT scene FROM visited_scenes WHERE participant_id = ? ORDER BY rowid').pluck();
   const findParticipant = db.prepare('SELECT id FROM participants WHERE code = ?');
   const findSession = db.prepare(`
     SELECT s.participant_id, p.name, p.scene, p.profile_id AS profileId, c.name AS class_name
@@ -44,6 +45,7 @@ export function gameStore(db) {
     insertSession.run(hash, participantId, Date.now() + maxAge);
   });
   return {
+    visitedScenes: (id) => visitedScenes.all(id),
     findParticipant: (code) => findParticipant.get(code),
     findSession: (hash, now) => findSession.get(hash, now),
     advanceScene: (next, id, current) => advanceScene.run(next, id, current).changes === 1,
