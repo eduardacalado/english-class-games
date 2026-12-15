@@ -18,6 +18,12 @@ Próxima ação concreta: ao implementar a fase da Arena, usar a arte preservada
 | 09 Entrega de aula | Aceite no celular físico via ngrok confirmado na etapa 10. |
 | 10 Migração para Next.js | Concluída. |
 
+## Conferência das telas após a atualização da master
+
+- `src/app/(student)/jogo/mentor/page.tsx` remove o ponto que aparecia antes do rótulo do distrito do mentor. A conferência das rotas do aluno e da professora confirmou a organização do patch anterior no App Router.
+- `e2e/classroom.spec.mjs` verifica o texto e o foco no mentor, além do carregamento da arte atual nas três telas de patrocínio.
+- Em cópia temporária, passaram o build de produção do `npm test`, os 63 testes Jest e os dois cenários Playwright com Chrome. A próxima etapa prevista é a Arena.
+
 ## Organização das pastas do App Router
 
 - `src/app/` reúne as rotas. Os componentes exclusivos ficam em `_components/` da rota ou do grupo que os usa. `src/components/`, `src/hooks/` e `src/styles/` guardam o que é compartilhado. As rotas públicas e os estilos existentes foram preservados.

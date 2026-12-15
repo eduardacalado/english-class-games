@@ -93,9 +93,9 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     const [cookieName, cookieValue] = registered.headers.get('set-cookie').split(';')[0].split('=');
     await page.context().addCookies([{ name: cookieName, value: cookieValue, url: address }]);
     const evaluate = (fn, arg) => page.evaluate(fn, arg);
-    async function find(fn, description, arg) {
+    async function find(fn, description, arg, targetPage = page) {
       for (let attempt = 0; attempt < 60; attempt++) {
-        const result = await evaluate(fn, arg);
+        const result = await targetPage.evaluate(fn, arg);
         if (result) return result;
         await delay(100);
       }
@@ -103,7 +103,7 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     }
     const click = (label) => page.getByRole('button', { name: label, exact: true }).click();
 
-    async function checkImage(selector, asset) {
+    async function checkImage(selector, asset, targetPage = page) {
       await find(({ selector, asset }) => {
         const image = document.querySelector(selector);
         if (!image?.complete || !image.naturalWidth) return false;
@@ -112,7 +112,7 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
         const style = getComputedStyle(image);
         return bounds.width > 0 && bounds.height > 0 && style.visibility === 'visible' &&
           Number(style.opacity) > 0 && new URL(image.currentSrc).origin === location.origin;
-      }, 'Image missing or invisible: ' + asset, { selector, asset });
+      }, 'Image missing or invisible: ' + asset, { selector, asset }, targetPage);
     }
 
     const viewport = (width, height) => page.setViewportSize({ width, height });
@@ -140,6 +140,7 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     await checkImage('[data-scene="profile"] img', 'district-4');
     await click('Meet your mentor');
     await checkImage('[data-scene="mentor"] img', 'mags');
+    await expect(page.locator('[data-scene="mentor"]')).toHaveText(/^Mentor · District 4/);
     await find(() => document.activeElement === document.querySelector('[data-scene="mentor"] h1'),
       'O título da cena do mentor deveria receber foco após a transição.');
     await click('Enter the training room');
@@ -382,11 +383,11 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     await quizStudent.getByRole('link', { name: 'Return to current scene' }).click();
     await quizStudent.getByRole('button', { name: 'Next', exact: true }).press('Enter');
     await expect(quizStudent.getByRole('heading', { name: 'Sponsorship challenge' })).toBeVisible();
-    await expect.poll(() => quizStudent.locator('[data-scene="sponsorship-intro"] img').evaluate((image) => image.naturalWidth)).toBe(1280);
+    await checkImage('[data-scene="sponsorship-intro"] img', 'sponsorship-background', quizStudent);
     await expect(quizStudent.getByRole('timer')).toHaveCount(0);
     await quizStudent.getByRole('button', { name: 'Start quiz' }).press('Enter');
     await expect(quizStudent.getByRole('timer')).toBeVisible();
-    await expect.poll(() => quizStudent.locator('[data-scene="sponsorship-quiz"] img').evaluate((image) => image.naturalWidth)).toBe(1280);
+    await checkImage('[data-scene="sponsorship-quiz"] img', 'sponsorship-background', quizStudent);
     await expect(quizStudent.getByText('Question 1 of 7')).toBeVisible();
     await quizStudent.getByRole('region', { name: 'Class story' }).getByRole('button').first().press('Enter');
     await expect(quizStudent.getByText('Question 2 of 7')).toBeVisible();
@@ -396,7 +397,7 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     }
     await expect(quizStudent.getByRole('heading', { name: 'Sponsorship result' })).toBeVisible();
     await expect(quizStudent.locator('dd').first()).toHaveText(/^\d+ \/ 12$/);
-    await expect.poll(() => quizStudent.locator('[data-scene="sponsorship-result"] img').evaluate((image) => image.naturalWidth)).toBe(1280);
+    await checkImage('[data-scene="sponsorship-result"] img', 'sponsorship-background', quizStudent);
     await quizStudent.goto(address + '/jogo/sponsorship');
     await expect(quizStudent.getByText('Read-only scene.', { exact: false })).toBeVisible();
     await expect(quizStudent.getByRole('link', { name: 'View quiz result' })).toBeVisible();
