@@ -45,6 +45,32 @@ const visualTest = test.extend({
       closeServer = server.stop;
       await use({
         address: server.address,
+        prepareArena(classId) {
+          const db = new Database(join(directory, 'test.sqlite'));
+          try {
+            db.transaction(() => {
+              const participants = db.prepare('SELECT id FROM participants WHERE class_id = ?').pluck().all(classId);
+              const finishSponsorship = db.prepare("UPDATE participants SET scene = 'sponsorship-result' WHERE id = ?");
+              const saveSponsorship = db.prepare(
+                'INSERT INTO sponsorship_attempts (participant_id, deadline, questions, answers, result) VALUES (?, ?, ?, ?, ?)',
+              );
+              for (const id of participants) {
+                saveSponsorship.run(id, Date.now(), '[]', '[]', JSON.stringify({ score: 8, correct: 6, bonus: 2, sponsorship: 1 }));
+                finishSponsorship.run(id);
+              }
+            })();
+          } finally {
+            db.close();
+          }
+        },
+        arenaQuestions(participantId) {
+          const db = new Database(join(directory, 'test.sqlite'), { readonly: true });
+          try {
+            return JSON.parse(db.prepare('SELECT questions FROM arena_entries WHERE participant_id = ?').pluck().get(participantId));
+          } finally {
+            db.close();
+          }
+        },
         expireSession(token) {
           const db = new Database(join(directory, 'test.sqlite'));
           try {
@@ -66,6 +92,89 @@ const visualTest = test.extend({
     }
   },
   address: async ({ classroomServer }, use) => use(classroomServer.address),
+});
+
+visualTest('Arena synchronizes backpack selection and resumes the individual escape quiz', async ({ browser, classroomServer, address }) => {
+  const contexts = [];
+  async function openSession(path, credentials, viewport, hasTouch = false) {
+    const context = await browser.newContext({ baseURL: address, viewport, hasTouch });
+    contexts.push(context);
+    const response = await context.request.post('/api' + path, { data: credentials });
+    expect(response.ok()).toBe(true);
+    return context.newPage();
+  }
+
+  try {
+    const teacher = await openSession('/login/teacher', { password }, { width: 1280, height: 720 });
+    const classResponse = await teacher.request.post('/api/admin/classes', { data: { name: 'Turma Arena' } });
+    expect(classResponse.status()).toBe(201);
+    const { id, joinCode } = await classResponse.json();
+    const viewport = { width: 320, height: 640 };
+    const first = await openSession('/register/student', { joinCode, name: 'First tribute', district: 4 }, viewport);
+    const second = await openSession('/register/student', { joinCode, name: 'Second tribute', district: 7 }, viewport, true);
+    const last = await openSession('/register/student', { joinCode, name: 'Last tribute', district: 9 }, viewport, true);
+    const classroom = await (await teacher.request.get('/api/admin/classes/' + id)).json();
+    classroomServer.prepareArena(id);
+
+    await teacher.goto('/professora/turmas/' + id);
+    const start = teacher.getByRole('button', { name: 'Iniciar Arena' });
+    await expect(start).toBeDisabled();
+    for (const student of [first, second, last]) {
+      await student.goto('/jogo');
+      await student.getByRole('button', { name: 'Enter the Arena' }).click();
+      await expect(student.getByText('Waiting for your teacher to start.')).toBeVisible();
+    }
+    await first.getByText('Menu', { exact: true }).click();
+    await expect(first.getByRole('list', { name: 'Attributes' })).toContainText('Life 7');
+    await expect(first.getByRole('list', { name: 'Attributes' })).toContainText('Sponsorship 1');
+    await first.getByText('Menu', { exact: true }).click();
+    await expect(start).toBeEnabled();
+    await start.click();
+    await expect(first.getByRole('timer')).toBeVisible();
+    for (const student of [first, second, last]) {
+      await expect(student.getByRole('heading', { name: 'You reached the cornucopia! Pick a backpack' })).toBeVisible();
+    }
+    const imagesLoaded = await first.locator('[data-scene="arena-room"] img').evaluateAll((images) =>
+      images.length === 4 && images.every((image) => image.complete && image.naturalWidth > 0));
+    expect(imagesLoaded).toBe(true);
+    const firstBackpack = first.getByRole('button', { name: 'Backpack 1', exact: true });
+    await firstBackpack.focus();
+    await first.keyboard.press('Enter');
+    await expect(second.getByRole('button', { name: 'Backpack 1 · Taken' })).toBeDisabled();
+    await second.getByRole('button', { name: 'Backpack 2', exact: true }).tap();
+    await last.reload();
+    await expect(last.getByRole('button', { name: 'Backpack 2 · Taken' })).toBeDisabled();
+    await last.getByRole('button', { name: 'Backpack 3', exact: true }).tap();
+
+    await expect(first.getByRole('heading', { name: 'Backpack 1 · Survival' })).toBeVisible();
+    await expect(second.getByRole('heading', { name: 'Backpack 2 · Combat and Protection' })).toBeVisible();
+    await expect(last.getByRole('heading', { name: 'Backpack 3 · Exploration and Strategy' })).toBeVisible();
+    await expect(last.getByText('Too slow, they hit you! -1 life')).toBeVisible();
+    await expect(last.getByText('Sunflower shaped bombs (3)')).toBeVisible();
+    await expect(first.getByText('Sunflower shaped bombs (3)')).toHaveCount(0);
+    await last.getByText('Menu', { exact: true }).tap();
+    await expect(last.getByRole('list', { name: 'Attributes' })).toContainText('Life 6');
+    await last.getByText('Menu', { exact: true }).tap();
+    await last.getByRole('button', { name: 'Start quiz' }).tap();
+    await expect(last.getByText('Question 1 of 10')).toBeVisible();
+    const lastParticipant = classroom.participants.find(({ name }) => name === 'Last tribute');
+    const questions = classroomServer.arenaQuestions(lastParticipant.id);
+    for (const [index, { options, correctOption }] of questions.entries()) {
+      await expect(last.getByText('Question ' + (index + 1) + ' of 10')).toBeVisible();
+      const option = index < 7 ? correctOption : Object.keys(options).find((key) => key !== correctOption);
+      await last.getByRole('button', { name: options[option], exact: true }).tap();
+      if (index === 0) {
+        await expect(last.getByText('Question 2 of 10')).toBeVisible();
+        await last.reload();
+      }
+    }
+    await expect(last.getByText('Someone hit you while you ran. -1 life')).toBeVisible();
+    expect(await last.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await last.getByText('Menu', { exact: true }).tap();
+    await expect(last.getByRole('list', { name: 'Attributes' })).toContainText('Life 5');
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
 });
 
 visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ page: initialPage, browser, address }) => {

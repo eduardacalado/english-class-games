@@ -22,10 +22,12 @@ export function mountAdminRoutes(api, context) {
   route('delete', '/classes/:id/participants/:participantId/progress', (req) => {
     const classId = Number(req.params.id);
     const participantId = Number(req.params.participantId);
-    if (!Number.isSafeInteger(classId) || !Number.isSafeInteger(participantId) ||
-        !classrooms.clearStudentProgress(classId, participantId)) {
+    if (!Number.isSafeInteger(classId) || !Number.isSafeInteger(participantId)) {
       return json({ error: 'Aluno não encontrado nesta turma.' }, 404);
     }
+    const result = classrooms.clearStudentProgress(classId, participantId);
+    if (!result) return json({ error: 'Aluno não encontrado nesta turma.' }, 404);
+    if (result === 'arena-in-progress') return json({ error: 'Aguarde o fim da rodada da Arena.' }, 409);
     return noContent();
   });
   route('post', '/classes/:id/participants/:participantId/reopen-latest-phase', (req) => {

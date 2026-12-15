@@ -1,5 +1,5 @@
 
-export function dashboardQueries({ classrooms, stations, profileById, stationProgress, baseAttributes, readSnapshot, sponsorshipFor }) {
+export function dashboardQueries({ classrooms, stations, profileById, stationProgress, baseAttributes, readSnapshot, sponsorshipFor, arena }) {
   const eligibleReviews = (station, classId) =>
     station.waiting(classId).filter(({ profileId }) => profileById.get(profileId).station === station.id);
   const classroomDashboard = readSnapshot((id) => {
@@ -7,6 +7,7 @@ export function dashboardQueries({ classrooms, stations, profileById, stationPro
     if (!classroom) return undefined;
     return {
       ...classroom,
+      arena: arena.arenaClassStatus(id),
       participants: classroom.participants.map((participant) => {
         const { combat, camouflage } = stationProgress({ profileId: participant.profileId, participant_id: participant.id });
         const attributes = [...baseAttributes[participant.profileId]];

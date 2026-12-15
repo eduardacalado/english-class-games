@@ -2,6 +2,8 @@ import questionBank from './content/english-review.json' with { type: 'json' };
 import { loadQuestions } from './domain/sponsorship.mjs';
 import { sponsorshipStore } from './infrastructure/sponsorship-store.mjs';
 import { sponsorshipQuiz } from './application/sponsorship.mjs';
+import { arenaGame } from './application/arena.mjs';
+import { arenaStore } from './infrastructure/arena-store.mjs';
 import baseAttributes from '../../shared/tribute-attributes.json' with { type: 'json' };
 import { classStore, openDatabase } from './infrastructure/class-store.mjs';
 import { profiles } from './domain/progression.mjs';
@@ -23,12 +25,14 @@ export function createGame({ password, databasePath }) {
   const profileByDistrict = new Map(profiles.map((profile) => [profile.district, profile]));
   const store = gameStore(db);
   const session = sessions({ store, password });
-  const sponsorship = sponsorshipQuiz({ store: sponsorshipStore(db), bank: loadQuestions('english-review', questionBank) });
-  const progress = studentProgress({ baseAttributes, stations, profileById, findAmpertChoice: store.findAmpertChoice, findInterview: store.findInterview, visitedScenes: store.visitedScenes, sponsorshipFor: sponsorship.sponsorshipFor });
+  const bank = loadQuestions('english-review', questionBank);
+  const sponsorship = sponsorshipQuiz({ store: sponsorshipStore(db), bank });
+  const arena = arenaGame({ store: arenaStore(db), bank, profileById });
+  const progress = studentProgress({ baseAttributes, stations, profileById, findAmpertChoice: store.findAmpertChoice, findInterview: store.findInterview, visitedScenes: store.visitedScenes, sponsorshipFor: sponsorship.sponsorshipFor, lifeFor: arena.lifeFor });
   const actions = studentActions({ store, classrooms, profileById, profileByDistrict, createSession: session.createSession, ...progress });
   const reviews = stationReviews({ stations, profileById, attemptOwner: store.attemptOwner });
   return {
-    ...session, ...sponsorship, ...progress, ...actions, ...reviews, classrooms, stations, profileById, profileByDistrict,
+    ...session, ...sponsorship, ...progress, ...actions, ...reviews, arena, classrooms, stations, profileById, profileByDistrict,
     baseAttributes, authorizeStation: stationAccess({ stations, profileById }), readSnapshot: store.readSnapshot,
   };
 }

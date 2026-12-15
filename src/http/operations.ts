@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId, SponsorshipState, StudentJourney } from './contracts';
+import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId, SponsorshipState, StudentJourney, ArenaState, BackpackId } from './contracts';
 
 const classPath = (id: number) => '/admin/classes/' + id;
 const stationPath = (station: StationId) => '/student/' + station;
@@ -34,3 +34,15 @@ export const getSponsorship = () => api<SponsorshipState>('/student/sponsorship'
 export const startSponsorship = () => api<SponsorshipState>('/student/sponsorship/start', {});
 export const answerSponsorship = (position: number, option: string) =>
   api<SponsorshipState>('/student/sponsorship/answer', { position, option });
+
+const arenaPath = '/student/arena';
+export const enterArena = () => api<ArenaState>(arenaPath + '/enter', {});
+export const getArena = () => api<ArenaState>(arenaPath);
+export const markArenaPresence = () => api<ArenaState>(arenaPath + '/presence', {});
+export const startArenaRound = (classId: number) => api(classPath(classId) + '/arena/start', {});
+export const pickArenaBackpack = (roundId: number, backpackId: BackpackId) =>
+  api<ArenaState>(arenaPath + '/backpack', { roundId, backpackId });
+export const startArenaQuiz = (roundId: number) =>
+  api<ArenaState>(arenaPath + '/quiz/start', { roundId });
+export const answerArenaQuiz = (roundId: number, position: number, option: string) =>
+  api<ArenaState>(arenaPath + '/quiz/answer', { roundId, position, option });

@@ -1,4 +1,5 @@
 import { migrateSponsorship } from './sponsorship-store.mjs';
+import { migrateArena } from './arena-store.mjs';
 import { migrateSceneHistory } from './scene-history.mjs';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -95,6 +96,7 @@ export function openDatabase(path) {
     for (const { id, station } of profiles) relocate.run(id, station);
     migrateSceneHistory(db);
     migrateSponsorship(db);
+    migrateArena(db);
   }).immediate();
   return db;
 }
@@ -114,6 +116,12 @@ export function classStore(db) {
     WHERE p.id = ? AND p.class_id = ?
   `);
   const hasSponsorshipAttempt = db.prepare('SELECT 1 FROM sponsorship_attempts WHERE participant_id = ?');
+  const hasArenaEntry = db.prepare('SELECT 1 FROM arena_entries WHERE participant_id = ?');
+  const hasOpenArenaRound = db.prepare(`
+    SELECT 1 FROM arena_entries e JOIN arena_rounds r ON r.id = e.round_id
+    WHERE e.participant_id = ? AND r.closed_at IS NULL
+  `);
+  const clearArenaEntry = db.prepare('DELETE FROM arena_entries WHERE participant_id = ?');
   const hasInterview = db.prepare('SELECT 1 FROM interviews WHERE participant_id = ?');
   const latestStationAttempt = db.prepare(`
     SELECT id, status, reopened_at FROM station_attempts
@@ -160,7 +168,7 @@ export function classStore(db) {
 
   function reopenablePhase(participantId, classId) {
     const participant = participantProgress.get(participantId, classId);
-    if (!participant) return;
+    if (!participant || hasArenaEntry.get(participantId)) return;
     if (hasSponsorshipAttempt.get(participantId)) return 'sponsorship';
     if (hasInterview.get(participantId)) return 'interview';
     const station = profiles.find(({ id }) => id === participant.profileId)?.station;
@@ -185,6 +193,8 @@ export function classStore(db) {
     }).immediate,
     clearStudentProgress: db.transaction((classId, participantId) => {
       if (!participantInClass.get(participantId, classId)) return false;
+      if (hasOpenArenaRound.get(participantId)) return 'arena-in-progress';
+      clearArenaEntry.run(participantId);
       clearStudentChoices.run(participantId);
       clearStudentAttempts.run(participantId);
       clearStudentInterview.run(participantId);
@@ -198,6 +208,7 @@ export function classStore(db) {
     reopenLatestPhase: db.transaction((classId, participantId) => {
       const participant = participantProgress.get(participantId, classId);
       if (!participant) return;
+      if (hasArenaEntry.get(participantId)) return false;
 
       if (hasSponsorshipAttempt.get(participantId)) {
         clearSponsorship.run(participantId);

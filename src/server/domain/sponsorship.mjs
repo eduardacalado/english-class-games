@@ -16,9 +16,9 @@ export function loadQuestions(collection, bank) {
   return questions;
 }
 
-export function drawQuestions(bank, randomIndex) {
+export function drawQuestions(bank, randomIndex, count = questionCount) {
   const pool = [...bank];
-  return Array.from({ length: questionCount }, () => pool.splice(randomIndex(pool.length), 1)[0]);
+  return Array.from({ length: count }, () => pool.splice(randomIndex(pool.length), 1)[0]);
 }
 
 export function scoreQuiz(questions, answers, remainingMs) {

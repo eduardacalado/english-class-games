@@ -5,6 +5,7 @@ import { mountSessionRoutes } from './session-routes.mjs';
 import { mountProgressRoutes } from './progress-routes.mjs';
 import { mountStationRoutes } from './station-routes.mjs';
 import { mountAdminRoutes } from './admin-routes.mjs';
+import { mountArenaRoutes } from './arena-routes.mjs';
 import { json } from './result.mjs';
 
 const cookieName = 'english_class_session';
@@ -60,6 +61,7 @@ export function createApi(game, { secure }) {
   const api = { get: register('GET'), post: register('POST'), delete: register('DELETE') };
   mountSessionRoutes(api, game);
   mountProgressRoutes(api, game);
+  mountArenaRoutes(api, game.arena, game.classrooms);
   mountStationRoutes(api, game);
   mountAdminRoutes(api, game);
 

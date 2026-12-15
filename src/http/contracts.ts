@@ -3,7 +3,8 @@ export const stationIds = ['trident', 'axe', 'sword'] as const;
 export type StationId = typeof stationIds[number];
 
 export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
-  | 'ampert' | 'ampert-pause' | 'training-pause' | 'interview' | 'interview-complete' | 'sponsorship-intro' | 'sponsorship-quiz' | 'sponsorship-result';
+  | 'ampert' | 'ampert-pause' | 'training-pause' | 'interview' | 'interview-complete' | 'sponsorship-intro' | 'sponsorship-quiz' | 'sponsorship-result'
+  | 'arena-room' | 'arena-backpack' | 'arena-quiz' | 'arena-result';
 export type AmpertChoice = 'accept' | 'decline';
 export type StoryAction = { station: StationId; action: 'open' | 'leave' }
   | { ampertChoice: AmpertChoice } | { interviewPosition: number };
@@ -20,6 +21,7 @@ export type StudentSession = {
   interview?: { position: number; question: string };
   ampertChoice?: AmpertChoice;
   sponsorship?: number;
+  life?: number;
 };
 
 export type Review = {
@@ -52,6 +54,7 @@ type Attempt = {
 type Encounter = { station: StationId; available: boolean; status: Status; id?: number; history: Attempt[] };
 export type Dashboard = {
   joinCode: string;
+  arena: { enrolled: number; ready: number; inProgress: boolean; canStart: boolean };
   pending: Review[];
   participants: {
     id: number;
@@ -79,3 +82,25 @@ export type SponsorshipState = { result: SponsorshipResult } | {
   options: Record<string, string>;
   remainingMs: number;
 };
+
+export type BackpackId = 1 | 2 | 3;
+type ArenaRoom = {
+  phase: 'room';
+  serverNow: number;
+  roundId: number | null;
+  opensAt: number | null;
+  reserved: BackpackId[];
+  selected: BackpackId | null;
+  life: number;
+};
+type ArenaInventory = {
+  roundId: number;
+  backpack: { id: BackpackId; name: string; items: string[] };
+  slow: boolean;
+  life: number;
+};
+export type ArenaState = ArenaRoom | (ArenaInventory & (
+  { phase: 'backpack' } |
+  { phase: 'quiz'; position: number; question: string; options: Record<string, string> } |
+  { phase: 'result'; correct: number; escapedSafely: boolean }
+));

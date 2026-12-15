@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, expect, jest, test } from '@jest/globals';
 
 import { classStore, openDatabase } from '../../src/server/infrastructure/class-store.mjs';
@@ -72,6 +73,125 @@ async function createClass(teacher, server, name) {
   }
   return teacher('/admin/classes/' + classroom.id, 200);
 }
+
+test('runs isolated Arena rounds and resumes a private quiz after a server restart', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hunger-games-arena-'));
+  const database = join(directory, 'class.sqlite');
+  let server = await startServer(database);
+  cleanups.push(async () => {
+    try {
+      await server.stop();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+  const teacher = client(() => server);
+  const anonymous = client(() => server);
+  await teacher('/login/teacher', 204, { password: 'senha-apenas-para-o-teste' });
+  const arenaPath = '/student/arena';
+  await anonymous(arenaPath, 401);
+  await teacher(arenaPath, 403);
+
+  async function prepareClass(name, districts) {
+    const classroom = await teacher('/admin/classes', 201, { name });
+    const students = [];
+    for (const district of districts) {
+      const student = client(() => server);
+      await student('/register/student', 201, { name: 'Tribute ' + district, district, joinCode: classroom.joinCode });
+      students.push(student);
+    }
+    const classPath = '/admin/classes/' + classroom.id;
+    const { participants } = await teacher(classPath, 200);
+    const db = openDatabase(database);
+    const markSponsorshipComplete = db.prepare("UPDATE participants SET scene = 'sponsorship-result' WHERE class_id = ?");
+    markSponsorshipComplete.run(classroom.id);
+    db.close();
+    return { classPath, participants, students };
+  }
+
+  const main = await prepareClass('Arena principal', [4, 7, 9]);
+  const other = await prepareClass('Outra Arena', [4, 7]);
+  const [first, second, third] = main.students;
+  await first(main.classPath + '/arena/start', 403, {});
+  await teacher(main.classPath + '/arena/start', 409, {});
+  await Promise.all([...main.students, ...other.students].map(async (student) => {
+    const room = await student(arenaPath + '/enter', 200, {});
+    expect(room).toMatchObject({ phase: 'room', life: 7, roundId: null, reserved: [] });
+  }));
+  const { opensAt } = await teacher(main.classPath + '/arena/start', 200, {});
+  await teacher(other.classPath + '/arena/start', 200, {});
+  const room = await first(arenaPath, 200);
+  expect(room.opensAt).toBe(opensAt);
+  expect((await third(arenaPath, 200)).roundId).toBe(room.roundId);
+  const mainChoice = (backpackId) => ({ backpackId, roundId: room.roundId });
+  await first(arenaPath + '/backpack', 409, mainChoice(1));
+  await first(arenaPath + '/quiz/start', 409, { roundId: room.roundId });
+  const firstProgress = main.classPath + '/participants/' + main.participants[0].id + '/progress';
+  await teacher(firstProgress, 409, undefined, 'DELETE');
+  await delay(Math.max(0, opensAt + 100 - Date.now()));
+
+  const concurrent = await Promise.allSettled([
+    first(arenaPath + '/backpack', 200, mainChoice(1)),
+    second(arenaPath + '/backpack', 200, mainChoice(1)),
+  ]);
+  expect(concurrent.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+  const losingClient = concurrent[0].status === 'fulfilled' ? second : first;
+  expect(concurrent.find(({ status }) => status === 'rejected').reason.actual).toBe(409);
+  expect(await losingClient(arenaPath, 200)).toMatchObject({ reserved: [1], selected: null, life: 7 });
+  expect(await losingClient(arenaPath + '/backpack', 200, mainChoice(2))).toMatchObject({ phase: 'room', selected: 2 });
+  const [otherFirst, otherLast] = other.students;
+  const otherRoom = await otherFirst(arenaPath, 200);
+  expect(otherRoom.reserved).toEqual([]);
+  await otherFirst(arenaPath + '/backpack', 409, mainChoice(1));
+  await otherFirst(arenaPath + '/backpack', 200, { roundId: otherRoom.roundId, backpackId: 1 });
+  expect(await otherLast(arenaPath + '/backpack', 200, { roundId: otherRoom.roundId, backpackId: 2 }))
+    .toMatchObject({ phase: 'backpack', life: 6, slow: true });
+
+  await third('/logout', 204, {});
+  expect(await first(arenaPath, 200)).toMatchObject({ phase: 'room', reserved: [1, 2], life: 7 });
+  await third('/login/student', 204, { code: main.participants[2].code });
+  const backpack = await third(arenaPath + '/backpack', 200, mainChoice(3));
+  expect(backpack).toMatchObject({ phase: 'backpack', slow: true, life: 6, backpack: { id: 3 } });
+  expect(backpack.backpack.items).toContain('Sunflower shaped bombs (3)');
+  expect(await third(arenaPath + '/backpack', 200, mainChoice(3))).toEqual(backpack);
+  expect(await first(arenaPath, 200)).toMatchObject({ phase: 'backpack', slow: false, life: 7 });
+  expect(await third('/session', 200)).toMatchObject({ scene: 'arena-backpack', life: 6 });
+
+  const quizStart = { roundId: room.roundId };
+  const initial = await third(arenaPath + '/quiz/start', 200, quizStart);
+  await first(arenaPath + '/quiz/start', 200, quizStart);
+  expect(initial).toMatchObject({ phase: 'quiz', position: 1 });
+  expect(initial).not.toHaveProperty('correctOption');
+  const db = openDatabase(database);
+  const questionList = db.prepare('SELECT questions FROM arena_entries WHERE participant_id = ?').pluck();
+  const firstQuestions = JSON.parse(questionList.get(main.participants[0].id));
+  const thirdQuestions = JSON.parse(questionList.get(main.participants[2].id));
+  db.close();
+  expect(new Set(thirdQuestions.map(({ id }) => id)).size).toBe(10);
+
+  async function answer(student, questions, position, correct) {
+    const { correctOption } = questions[position - 1];
+    const option = correct ? correctOption : (correctOption === 'A' ? 'B' : 'A');
+    return student(arenaPath + '/quiz/answer', 200, { ...quizStart, position, option });
+  }
+  expect(await answer(third, thirdQuestions, 1, true)).toMatchObject({ position: 2 });
+  await server.stop();
+  server = await startServer(database);
+  expect(await answer(third, thirdQuestions, 1, true)).toMatchObject({ position: 2 });
+
+  for (let position = 1; position <= 10; position++) {
+    const state = await answer(first, firstQuestions, position, position <= 8);
+    if (position === 10) expect(state).toMatchObject({ phase: 'result', correct: 8, escapedSafely: true, life: 7 });
+  }
+  for (let position = 2; position <= 10; position++) {
+    const state = await answer(third, thirdQuestions, position, position <= 7);
+    if (position === 10) expect(state).toMatchObject({ phase: 'result', correct: 7, escapedSafely: false, life: 5 });
+  }
+  expect(await answer(third, thirdQuestions, 10, false)).toMatchObject({ phase: 'result', life: 5 });
+  await teacher(firstProgress, 204, undefined, 'DELETE');
+  expect(await first('/session', 200)).toMatchObject({ scene: 'intro' });
+  expect(await third(arenaPath, 200)).toMatchObject({ phase: 'result', life: 5 });
+});
 
 test('autentica clientes separados e preserva a turma e as sessões após reinício', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hunger-games-test-'));

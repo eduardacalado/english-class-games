@@ -1,9 +1,9 @@
 # Retomada do projeto
 
-Retomar em: etapas/10-migracao-next.md
-Estado: migração para Next.js concluída, com aceite em celular físico confirmado pela usuária.
-Última evidência: após a troca das artes, `npm test` passou (13 suítes, 63 testes), `npm run build` e `git diff --check` passaram; o servidor local entregou a nova imagem com status 200.
-Próxima ação concreta: ao implementar a fase da Arena, usar a arte preservada em `src/assets/arena-background.png`.
+Retomar em: etapas/11-arena.md
+Estado: fase da Arena concluída até o resultado da Cornucópia, com aceite automatizado.
+Última evidência: o build de produção e os 70 testes Jest em 14 suítes passaram. Os três cenários Playwright passaram no Chrome.
+Próxima ação concreta: validar a abertura simultânea da Arena em dois ou três celulares físicos na rede usada em aula.
 
 | Etapa | Estado |
 |---|---|
@@ -17,6 +17,13 @@ Próxima ação concreta: ao implementar a fase da Arena, usar a arte preservada
 | 08 Artes e mobile | Concluída |
 | 09 Entrega de aula | Aceite no celular físico via ngrok confirmado na etapa 10. |
 | 10 Migração para Next.js | Concluída. |
+| 11 The Arena | Concluída até o resultado da Cornucópia. |
+
+## The Arena
+
+- A composição da Arena em `src/app/(student)/jogo/arena/` liga a sala, a contagem, a escolha de mochila, o inventário e o quiz ao resultado do Patrocínio. O layout do jogo mostra Life e os atributos vigentes no menu. O painel da turma mostra a presença e permite que a professora inicie a rodada.
+- O servidor da Arena em `src/server/application/arena.mjs` e a persistência em `src/server/infrastructure/arena-store.mjs` guardam a rodada, as reservas e o quiz. O fundo da Arena já existia. A imagem da mochila enviada foi adicionada em `src/assets/arena-backpack.png`.
+- `npm test` executou o build e passou em 14 suítes e 70 testes. O teste HTTP cobriu turmas de dois e três alunos, disputa pela mesma mochila, retomada após reinício, gabarito privado e resultados de 7/10 e 8/10. O Playwright passou nos três cenários com Chrome. O novo cenário cobriu a professora, três sessões de aluno, artes, teclado, toque e Life em uma janela de 320 × 640.
 
 ## Conferência das telas após a atualização da master
 

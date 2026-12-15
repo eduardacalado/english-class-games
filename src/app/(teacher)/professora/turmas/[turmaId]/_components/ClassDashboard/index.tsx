@@ -17,6 +17,8 @@ const sceneLabels = {
   interview: 'Entrevista em andamento', 'interview-complete': 'Entrevista concluída',
   'sponsorship-intro': 'Introdução ao patrocínio',
   'sponsorship-quiz': 'Quiz de patrocínio', 'sponsorship-result': 'Resultado de patrocínio',
+  'arena-room': 'Sala da Arena', 'arena-backpack': 'Mochila da Arena',
+  'arena-quiz': 'Quiz da Cornucópia', 'arena-result': 'Resultado da Cornucópia',
   'ampert-pause': 'Pausa após o convite', 'training-pause': 'Pausa após o treino',
 };
 const statusLabels = {
@@ -33,7 +35,7 @@ function decision(station: StationId, status: Status) {
 }
 
 export function ClassDashboard({ classId, name }: { classId: number; name: string }) {
-  const { summary, busy, offline, error, review, clearProgress, reopenLatestPhase } = useClassDashboard(classId);
+  const { summary, busy, offline, error, review, clearProgress, reopenLatestPhase, startArena } = useClassDashboard(classId);
   const [resetStudentId, setResetStudentId] = useState<number>();
   const [reopeningStudentId, setReopeningStudentId] = useState<number>();
   return <section aria-labelledby="class-name">
@@ -44,6 +46,12 @@ export function ClassDashboard({ classId, name }: { classId: number; name: strin
     {summary && <>
       <p>Código de inscrição da turma <code>{summary.joinCode}</code></p>
       <p>Compartilhe este código para o primeiro acesso. Depois, entregue a cada aluno seu código individual.</p>
+      <section aria-labelledby="arena-control">
+        <h3 id="arena-control">Arena</h3>
+        {summary.arena.inProgress ? <p role="status">Rodada em andamento.</p>
+          : <p role="status">Alunos prontos na Arena: {summary.arena.ready} de {summary.arena.enrolled}</p>}
+        <Button disabled={busy || offline || !summary.arena.canStart} onClick={() => void startArena()}>Iniciar Arena</Button>
+      </section>
       <div className={styles['class-dashboard']}>
         <section aria-labelledby="pending-reviews">
           <h3 id="pending-reviews">Aguardando revisão</h3>
@@ -66,7 +74,7 @@ export function ClassDashboard({ classId, name }: { classId: number; name: strin
             </>}
             <AlertDialog open={resetStudentId === student.id} onOpenChange={(open) => setResetStudentId(open ? student.id : undefined)}>
               <AlertDialogTrigger asChild>
-                <Button variant="secondary" disabled={busy || offline}>Limpar fases</Button>
+                <Button variant="secondary" disabled={busy || offline || (summary.arena.inProgress && student.scene === 'arena-room')}>Limpar fases</Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogTitle>Limpar as fases de {student.name}?</AlertDialogTitle>

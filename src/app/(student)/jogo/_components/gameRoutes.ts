@@ -16,6 +16,10 @@ export const gameRoutes = {
   'sponsorship-intro': { path: 'sponsorship/introducao', label: 'Sponsorship challenge' },
   'sponsorship-quiz': { path: 'sponsorship', label: 'Sponsorship quiz' },
   'sponsorship-result': { path: 'sponsorship/resultado', label: 'Sponsorship result' },
+  'arena-room': { path: 'arena', label: 'The Arena' },
+  'arena-backpack': { path: 'arena/backpack', label: 'Backpack' },
+  'arena-quiz': { path: 'arena/quiz', label: 'Cornucopia quiz' },
+  'arena-result': { path: 'arena/result', label: 'Cornucopia result' },
   'interview-complete': { path: 'entrevista/concluida', label: 'Interview complete' },
 } satisfies Record<Scene, { path: string; label: string }>;
 

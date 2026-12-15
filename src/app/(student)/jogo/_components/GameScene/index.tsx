@@ -1,4 +1,5 @@
 import sponsorshipBackground from '@/assets/sponsorship-background.png';
+import arenaBackground from '@/assets/arena-background.png';
 import interviewBackground from '@/assets/interview-background.png';
 import trainingRoom from '@/assets/training-room.webp';
 import { Choices } from '@/components/shared/Choices';
@@ -72,7 +73,8 @@ export function GameScene({ scene, children }: {
   const interview = scene === 'interview' || scene === 'interview-complete';
   const reward = scene === 'ampert-pause' && profile.district === 9 && student.ampertChoice === 'accept';
   const sponsorship = scene === 'sponsorship-intro' || scene === 'sponsorship-quiz' || scene === 'sponsorship-result';
-  const className = [styles.story, styles['story--' + scene], (training || interview || sponsorship) && styles['story--training'],
+  const arena = scene.startsWith('arena-');
+  const className = [styles.story, styles['story--' + scene], (training || interview || sponsorship || arena) && styles['story--training'],
     reward && styles['story--ampert-reward']].filter(Boolean).join(' ');
   
   return <>
@@ -80,6 +82,7 @@ export function GameScene({ scene, children }: {
     <section className={className} aria-label="Class story" data-scene={scene}>
       {interview && <img className={styles['training-background']} src={interviewBackground.src} alt="" />}
       {sponsorship && <img className={styles['training-background']} src={sponsorshipBackground.src} alt="" />}
+      {arena && <img className={styles['training-background']} src={arenaBackground.src} alt="" />}
       {training && <img className={styles['training-background']} src={trainingRoom.src} alt="" />}
       {children({ student, journey, profile, heading, next, advance, busy, readOnly })}
     </section>
