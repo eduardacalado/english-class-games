@@ -22,6 +22,7 @@ Próxima ação concreta: validar a Arena, a primeira noite e o combate com dois
 
 ## Ajustes da Arena
 
+- A sala de espera em `/jogo/arena` foi redesenhada a partir da referência visual. Reutiliza o HUD dourado e os controles existentes e exibe a nova arte da Cornucópia ao pôr do sol durante a espera, a contagem e a seleção das mochilas. A implementação e o prompt da arte estão na [etapa 11](etapas/11-arena.md#sala-de-espera). No checkout de trabalho, passaram o build, os 102 testes Jest e o cenário Playwright da Arena. As capturas em 1672 × 941 e 320 × 640 foram inspecionadas no Chrome.
 - O HUD destaca perdas e ganhos de Life no inventário, na fuga, na Primeira Noite e no combate. O menu usa o gráfico de atributos e deixa de listar as cenas visitadas enquanto o aluno está na Arena. O Distrito 9 recebe uma bomba em forma de girassol em qualquer uma das três mochilas.
 - O painel exibe Life desde a sala da Arena. Ao confirmar **Reiniciar Arena** na ficha de um aluno, o servidor limpa o progresso da Arena em uma transação da turma e devolve os participantes à sala de espera. O histórico de fases anteriores é preservado.
 - O build de produção, os 100 testes Jest e o cenário Playwright da Arena passaram na cópia isolada dos ajustes. O cenário confirmou o gráfico, os efeitos de Life e o reset simultâneo em três sessões no Chrome. No checkout com as mudanças locais adicionais do combate, passaram 102 testes Jest. O aceite em celulares físicos na rede da aula continua pendente.

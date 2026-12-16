@@ -180,6 +180,19 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
       await student.getByRole('button', { name: 'Enter the Arena' }).click();
       await expect(student.getByText('Waiting for your teacher to start.')).toBeVisible();
     }
+    const arenaLobby = first.getByRole('region', { name: 'Class story' });
+    const lobbyBackdrop = arenaLobby.locator('img[src="/arena/cornucopia-sunset.webp"]');
+    await expect.poll(() => lobbyBackdrop.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(first.locator('header img[src="/student-access/crest.webp"]')).toBeVisible();
+    for (const size of [viewport, { width: 1672, height: 941 }]) {
+      await first.setViewportSize(size);
+      await expect(arenaLobby.getByRole('heading', { name: 'The Arena' })).toBeInViewport();
+      await expect(arenaLobby.getByRole('status')).toBeInViewport();
+      await expect(first.getByRole('button', { name: 'Backpack', exact: true })).toBeInViewport();
+      expect(await first.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+      await first.screenshot({ path: testInfo.outputPath(`arena-lobby-${size.width}.png`), animations: 'disabled' });
+    }
+    await first.setViewportSize(viewport);
     await first.getByText('Menu', { exact: true }).click();
     await expect(first.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('7');
     await expect(first.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Sponsorship' }).locator('strong')).toHaveText('1');

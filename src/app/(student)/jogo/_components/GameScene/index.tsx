@@ -79,7 +79,10 @@ export function GameScene({ scene, children }: {
   const night = scene === 'arena-night' || scene === 'arena-complete';
   const nextDay = scene === 'arena-next-day';
   const featuredQuiz = scene === 'sponsorship-quiz' || scene === 'arena-night' || nextDay;
-  const arenaBackgroundSource = nextDay ? '/next-day/dawn.webp' : (night ? nightBackground.src : arenaBackground.src);
+  const arenaBackgroundSource = nextDay ? '/next-day/dawn.webp'
+    : night ? nightBackground.src
+    : scene === 'arena-room' ? '/arena/cornucopia-sunset.webp'
+    : arenaBackground.src;
   const className = [styles.story, featuredQuiz && 'game-quiz-scene', styles['story--' + scene], (training || interview || sponsorship || arena) && styles['story--training'],
     reward && styles['story--ampert-reward'], night && styles['story--night']].filter(Boolean).join(' ');
   

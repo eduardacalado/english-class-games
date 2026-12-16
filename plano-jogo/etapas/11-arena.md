@@ -9,6 +9,17 @@
 5. Nas cenas de ferimento, aceitar ou recusar leva a cinco questões. O resultado aplica vida e patrocínio uma única vez, após a última resposta. **Continue** leva os sobreviventes a [The Next Day](12-the-next-day.md). Com zero pontos de vida, abre o encerramento com a indicação de eliminação.
 6. Sete corações mostram a vida durante a partida. O inventário, o resultado da fuga, a Primeira Noite e o combate mostram a variação de Life após o efeito. A partir da Arena, **Menu** mostra o gráfico de atributos e a ação **Sign out**. **Backpack** consulta os itens reais e pode ser fechado pelo botão, com Escape ou por toque fora.
 
+## Sala de espera
+
+A rota `/jogo/arena` usa o HUD dourado do jogo, com o brasão, os corações e o painel da mochila existentes. O aviso de espera ocupa a parte superior da cena, e o mesmo cenário acompanha a contagem e a escolha das mochilas. A arte em `public/arena/cornucopia-sunset.webp` foi criada com o ImageGen integrado a partir da Cornucópia do projeto e da referência visual enviada.
+
+<details>
+<summary>Prompt da arte</summary>
+
+Use case: lighting-weather. Create a full-bleed wide 16:9 game background. Image 1 is the target landscape, with the existing five-spire white, golden and purple Cornucopia, orchard hills, groomed grass and convergent rows of flowers. Image 2 is the exact style and composition reference. Reproduce the clean landscape behind its UI: centerpiece on the horizontal center, spire tip at 31% height, plinth at 83%, landscaped flower beds running out the bottom, with stormy dark clouds in the upper center and warm sunlight opening in the sky at upper right. Reframe the first image to match the second, including its larger sky and strong golden-hour realism. Preserve the architecture and flower garden. Fill the entire frame with the photograph-like scene. Remove all UI, typography, borders, menu, logo, hearts, status box, and backpack button. Only the uninterrupted scenery, including behind all the original UI elements.
+
+</details>
+
 ## Operação e retomada
 
 - A professora acompanha a presença no painel. Durante a escolha compartilhada, a limpeza de fases dos participantes fica bloqueada.
