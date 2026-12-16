@@ -21,10 +21,6 @@ export function Button({ variant, className, ...props }: ComponentProps<'button'
   return <button className={cn(buttonVariants({ variant }), className)} {...props} />;
 }
 
-export function ButtonLink({ className, ...props }: ComponentProps<'a'>) {
-  return <a className={cn(buttonVariants({ variant: 'secondary' }), 'no-underline', className)} {...props} />;
-}
-
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={twMerge('ui-input', className)} {...props} />;
 }
@@ -39,10 +35,6 @@ export function Card({ className, ...props }: ComponentProps<'section'>) {
 
 export function Alert({ className, ...props }: ComponentProps<'p'>) {
   return <p role="alert" className={twMerge('ui-alert', className)} {...props} />;
-}
-
-export function Badge({ className, ...props }: ComponentProps<'span'>) {
-  return <span className={twMerge('ui-badge', className)} {...props} />;
 }
 
 export const AlertDialog = Dialog.Root;

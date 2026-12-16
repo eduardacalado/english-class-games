@@ -185,21 +185,6 @@ main.story-screen {
   box-shadow: 0 .75rem 1.5rem #130d1080;
 }
 
-.teacher-access {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: .5rem .9rem;
-  border: 1px solid currentColor;
-  border-radius: .3rem;
-  text-decoration: none;
-}
-
-.teacher-access:hover {
-  background: var(--card);
-}
-
-
 .story-split.portrait-split {
   grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
 }
