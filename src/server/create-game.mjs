@@ -28,11 +28,16 @@ export function createGame({ password, databasePath }) {
   const bank = loadQuestions('english-review', questionBank);
   const sponsorship = sponsorshipQuiz({ store: sponsorshipStore(db), bank });
   const arena = arenaGame({ store: arenaStore(db), bank, profileById });
-  const progress = studentProgress({ baseAttributes, stations, profileById, findAmpertChoice: store.findAmpertChoice, findInterview: store.findInterview, visitedScenes: store.visitedScenes, sponsorshipFor: sponsorship.sponsorshipFor, lifeFor: arena.lifeFor });
+  function sponsorshipFor(id) {
+    const base = sponsorship.sponsorshipFor(id);
+    const bonus = arena.sponsorshipGainFor(id);
+    if (base !== undefined || bonus > 0) return (base ?? 0) + bonus;
+  }
+  const progress = studentProgress({ baseAttributes, stations, profileById, findAmpertChoice: store.findAmpertChoice, findInterview: store.findInterview, visitedScenes: store.visitedScenes, sponsorshipFor, arenaProgressFor: arena.progressFor });
   const actions = studentActions({ store, classrooms, profileById, profileByDistrict, createSession: session.createSession, ...progress });
   const reviews = stationReviews({ stations, profileById, attemptOwner: store.attemptOwner });
   return {
-    ...session, ...sponsorship, ...progress, ...actions, ...reviews, arena, classrooms, stations, profileById, profileByDistrict,
+    ...session, ...sponsorship, ...progress, ...actions, ...reviews, arena, classrooms, stations, profileById, profileByDistrict, sponsorshipFor,
     baseAttributes, authorizeStation: stationAccess({ stations, profileById }), readSnapshot: store.readSnapshot,
   };
 }

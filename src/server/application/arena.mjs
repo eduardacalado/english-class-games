@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
-import { arenaLife, arenaQuestionCount, backpackFor, backpackIds, countdownMs, readyWindowMs, scoreEscape } from '../domain/arena.mjs';
+import { arenaLife, arenaQuestionCount, backpackFor, backpackIds, cornucopiaOutcome, countdownMs, readyWindowMs } from '../domain/arena.mjs';
+import { nightQuestionCount, nightScene, resolveNight } from '../domain/first-night.mjs';
 import { drawQuestions } from '../domain/sponsorship.mjs';
 
 const conflict = (error) => ({ error, status: 409 });
@@ -17,10 +18,11 @@ export function arenaGame({ store, bank, profileById, now = Date.now, randomInde
     const entry = store.entry(id);
     if (!entry) return conflict('Enter the Arena from your Sponsorship result.');
     const { roundId, opensAt, closedAt, backpackId, slow, result, questions, answers } = entry;
-    const life = arenaLife(slow, result?.escapedSafely);
+    const life = arenaLife(slow, result);
     if (closedAt === null) {
       const reserved = roundId === null ? [] : store.reservations(roundId);
-      return { phase: 'room', serverNow: now(), roundId, opensAt, reserved, selected: backpackId, life };
+      const backpack = backpackId ? backpackFor(backpackId, district) : undefined;
+      return { phase: 'room', serverNow: now(), roundId, opensAt, reserved, selected: backpackId, backpack, life };
     }
     const inventory = { roundId, backpack: backpackFor(backpackId, district), slow: Boolean(slow), life };
     if (result) return { phase: 'result', ...inventory, ...result };
@@ -114,7 +116,8 @@ export function arenaGame({ store, bank, profileById, now = Date.now, randomInde
       return conflict('This question has changed. Refresh to resume.');
     }
     answers.push(input.option);
-    const outcome = answers.length === arenaQuestionCount ? scoreEscape(questions, answers) : null;
+    const outcome = answers.length === arenaQuestionCount
+      ? cornucopiaOutcome(questions, answers, arenaLife(entry.slow), Number(Boolean(entry.slow))) : null;
     store.saveAnswer(id, answers, outcome);
     if (outcome && !store.move(id, 'arena-quiz', 'arena-result')) throw new Error('Arena quiz scene changed.');
     return studentState(id, district);
@@ -125,12 +128,109 @@ export function arenaGame({ store, bank, profileById, now = Date.now, randomInde
     return { enrolled, ready: ready.length, inProgress: Boolean(round), canStart };
   }
 
-  function lifeFor(id) {
+  function progressFor(id, district) {
     const entry = store.entry(id);
-    if (!entry) return;
-    return arenaLife(entry.slow, entry.result?.escapedSafely);
+    if (!entry) return {};
+    const life = entry.night?.result?.life ?? arenaLife(entry.slow, entry.result);
+    const backpack = entry.backpackId ? backpackFor(entry.backpackId, district) : undefined;
+    return { life, ...(backpack && { backpack }) };
   }
 
+  function nightState(entry) {
+    const { roundId, backpackId, result, slow, night } = entry;
+    const life = arenaLife(slow, result);
+    const scene = life > 0 ? nightScene(result.damage, backpackId) : 'neutral';
+    const summary = { roundId, scene, life };
+    if (night?.result) return { ...summary, phase: 'result', choice: night.choice, ...night.result };
+    if (night) {
+      const position = night.answers.length + 1;
+      const { question, options } = night.questions[position - 1];
+      const previousCorrect = position > 1
+        ? night.answers.at(-1) === night.questions[position - 2].correctOption : undefined;
+      return { ...summary, phase: 'quiz', position, question, options, previousCorrect };
+    }
+    const phase = scene === 'minor' || scene === 'major' ? 'decision' : 'transition';
+    return { ...summary, phase };
+  }
+
+  function currentNight(id, entry) {
+    if (!entry?.result) return;
+    const scene = store.participant(id)?.scene;
+    if (scene === 'arena-night' || scene === 'arena-complete') return scene;
+  }
+
+  function nightEntry(id, roundId) {
+    const entry = store.entry(id);
+    if (entry?.roundId === roundId && currentNight(id, entry)) return entry;
+  }
+
+  const enterNight = store.write((session, input) => {
+    const id = session.participant_id;
+    const entry = store.entry(id);
+    if (!entry?.result || entry.roundId !== input?.roundId) return conflict('Finish the Cornucopia quiz first.');
+    if (!currentNight(id, entry) && !store.move(id, 'arena-result', 'arena-night')) {
+      return conflict('The First Night is unavailable.');
+    }
+    return nightState(entry);
+  });
+
+  const readNight = store.read((session) => {
+    const id = session.participant_id;
+    const entry = store.entry(id);
+    if (!currentNight(id, entry)) return conflict('Enter The First Night first.');
+    return nightState(entry);
+  });
+
+  const chooseNight = store.write((session, input) => {
+    const id = session.participant_id;
+    const entry = nightEntry(id, input?.roundId);
+    if (!entry) return conflict('Enter The First Night first.');
+    const { choice } = input;
+    if (choice !== 'accept' && choice !== 'decline') return { error: 'Invalid choice.', status: 400 };
+    if (entry.night?.choice === choice) return nightState(entry);
+    const state = nightState(entry);
+    if (store.participant(id)?.scene !== 'arena-night' || state.phase !== 'decision') return conflict('This choice is unavailable.');
+    entry.night = { choice, questions: drawQuestions(bank, randomIndex, nightQuestionCount), answers: [] };
+    store.saveNight(id, entry.night);
+    return nightState(entry);
+  });
+
+  const answerNight = store.write((session, input) => {
+    const id = session.participant_id;
+    const entry = nightEntry(id, input?.roundId);
+    if (!entry?.night) return conflict('Choose how to handle your wound first.');
+    const { night } = entry;
+    const { option, position } = input;
+    if (!['A', 'B', 'C', 'D'].includes(option) || !Number.isInteger(position)) {
+      return { error: 'Invalid answer.', status: 400 };
+    }
+    if (position >= 1 && position <= night.answers.length && night.answers[position - 1] === option) {
+      return nightState(entry);
+    }
+    if (night.result || position !== night.answers.length + 1 || store.participant(id)?.scene !== 'arena-night') {
+      return conflict('This question has changed. Refresh to resume.');
+    }
+    night.answers.push(option);
+    if (night.answers.length === nightQuestionCount) {
+      const correct = night.answers.filter((answer, index) => answer === night.questions[index].correctOption).length;
+      const wound = nightScene(entry.result.damage, entry.backpackId);
+      night.result = resolveNight(wound, night.choice, correct, arenaLife(entry.slow, entry.result));
+    }
+    store.saveNight(id, night);
+    return nightState(entry);
+  });
+
+  const completeNight = store.write((session, input) => {
+    const id = session.participant_id;
+    const entry = nightEntry(id, input?.roundId);
+    if (!entry) return conflict('Enter The First Night first.');
+    const state = nightState(entry);
+    if (state.phase !== 'transition' && state.phase !== 'result') return conflict('Finish The First Night first.');
+    store.move(id, 'arena-night', 'arena-complete');
+    return { scene: 'arena-complete' };
+  });
+
   return { readArena: readStudent, enterArena, arenaPresence, startArenaRound, pickBackpack,
-    startArenaQuiz, answerArenaQuiz, arenaClassStatus, lifeFor };
+    startArenaQuiz, answerArenaQuiz, arenaClassStatus, progressFor, readNight, enterNight, chooseNight, answerNight, completeNight,
+    sponsorshipGainFor: (id) => store.entry(id)?.night?.result?.sponsorshipGain ?? 0 };
 }

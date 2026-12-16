@@ -4,7 +4,7 @@ export type StationId = typeof stationIds[number];
 
 export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
   | 'ampert' | 'ampert-pause' | 'training-pause' | 'interview' | 'interview-complete' | 'sponsorship-intro' | 'sponsorship-quiz' | 'sponsorship-result'
-  | 'arena-room' | 'arena-backpack' | 'arena-quiz' | 'arena-result';
+  | 'arena-room' | 'arena-backpack' | 'arena-quiz' | 'arena-result' | 'arena-night' | 'arena-complete';
 export type AmpertChoice = 'accept' | 'decline';
 export type StoryAction = { station: StationId; action: 'open' | 'leave' }
   | { ampertChoice: AmpertChoice } | { interviewPosition: number };
@@ -22,6 +22,7 @@ export type StudentSession = {
   ampertChoice?: AmpertChoice;
   sponsorship?: number;
   life?: number;
+  backpack?: Backpack;
 };
 
 export type Review = {
@@ -84,6 +85,7 @@ export type SponsorshipState = { result: SponsorshipResult } | {
 };
 
 export type BackpackId = 1 | 2 | 3;
+export type Backpack = { id: BackpackId; name: string; items: string[] };
 type ArenaRoom = {
   phase: 'room';
   serverNow: number;
@@ -91,11 +93,12 @@ type ArenaRoom = {
   opensAt: number | null;
   reserved: BackpackId[];
   selected: BackpackId | null;
+  backpack?: Backpack;
   life: number;
 };
 type ArenaInventory = {
   roundId: number;
-  backpack: { id: BackpackId; name: string; items: string[] };
+  backpack: Backpack;
   slow: boolean;
   life: number;
 };
@@ -104,3 +107,14 @@ export type ArenaState = ArenaRoom | (ArenaInventory & (
   { phase: 'quiz'; position: number; question: string; options: Record<string, string> } |
   { phase: 'result'; correct: number; escapedSafely: boolean }
 ));
+
+export type NightChoice = 'accept' | 'decline';
+export type NightState = {
+  roundId: number;
+  scene: 'safe' | 'neutral' | 'minor' | 'major';
+  life: number;
+} & (
+  { phase: 'transition' | 'decision' } |
+  { phase: 'quiz'; position: number; question: string; options: Record<string, string>; previousCorrect?: boolean } |
+  { phase: 'result'; choice: NightChoice; message: string; correct: number; lifeChange: number; sponsorshipGain: number }
+);

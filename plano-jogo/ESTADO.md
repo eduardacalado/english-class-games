@@ -1,9 +1,9 @@
 # Retomada do projeto
 
 Retomar em: etapas/11-arena.md
-Estado: fase da Arena concluída até o resultado da Cornucópia, com aceite automatizado.
-Última evidência: o build de produção e os 70 testes Jest em 14 suítes passaram. Os três cenários Playwright passaram no Chrome.
-Próxima ação concreta: validar a abertura simultânea da Arena em dois ou três celulares físicos na rede usada em aula.
+Estado: Arena e The First Night concluídas até o encerramento do jogo.
+Última evidência: build de produção, checagem de tipos, 93 testes Jest em 15 suítes e três cenários Playwright no Chrome passaram. A primeira noite foi inspecionada em 360 × 800 e 1366 × 768.
+Próxima ação concreta: validar a Arena e a primeira noite com dois ou três celulares físicos na rede usada em aula.
 
 | Etapa | Estado |
 |---|---|
@@ -17,7 +17,41 @@ Próxima ação concreta: validar a abertura simultânea da Arena em dois ou tr�
 | 08 Artes e mobile | Concluída |
 | 09 Entrega de aula | Aceite no celular físico via ngrok confirmado na etapa 10. |
 | 10 Migração para Next.js | Concluída. |
-| 11 The Arena | Concluída até o resultado da Cornucópia. |
+| 11 The Arena e The First Night | Concluídas até o encerramento. |
+
+## Redesign do acesso inicial do aluno
+
+- A rota `/` usa Tailwind CSS. O arquivo `StudentAccess/student-access.css` concentra os efeitos decorativos da moldura, dos botões e do fundo. A tela mantém a entrada por código, o cadastro e o acesso da professora. O Playwright conferiu o carregamento das artes, a ordem do teclado, o feedback de código inválido e a visibilidade das ações em 360 × 640.
+- O ImageGen gerou a paisagem `public/student-access/valley.webp` (1672 × 941) e o brasão transparente `public/student-access/crest.webp` (360 × 360). As capturas foram inspecionadas em desktop e celular.
+- O build de produção, os 93 testes Jest e os cinco cenários Playwright passaram. O aceite na rede da aula continua pendente.
+
+<details>
+<summary>Prompts das artes da entrada</summary>
+
+- **Paisagem.** Criar apenas uma arte de fundo panorâmica 16:9 para um portal escolar de fantasia, inspirada na paisagem da referência anexada. Pintura cinematográfica realista de um vale de montanhas e floresta de pinheiros ao pôr do sol, céu dramático vermelho e âmbar, névoa escura à esquerda, árvores em silhueta nas extremidades e uma cidadela art déco monumental dourada no terço direito, junto a um lago com reflexos verticais dourados. Cidade visível à direita de um cartão que será composto via HTML depois. Atmosfera sóbria e luxuosa, com algumas brasas discretas no primeiro plano. Preencher a imagem de ponta a ponta com a paisagem contínua. Sem cartão, sem moldura, sem emblemática de interface, sem UI, sem texto, sem logotipo.
+- **Brasão.** Brasão original isolado sobre fundo transparente para uma interface art déco. Uma ave dourada tridimensional em voo, vista em três quartos e voltada para a esquerda, com uma asa aberta apontando para cima à direita e as garras vazias, cruzando um aro circular de bronze polido. Silhueta legível, acabamento metálico esculpido em relevo detalhado de alta qualidade, luz frontal dourada, proporções compactas para um ícone de 110 px. Composição quadrada com margem curta, nada além da ave e do aro. Sem flechas, sem texto, sem logotipos e sem fundo.
+
+</details>
+
+## Redesign do painel da professora
+
+- As rotas `/professora` e `/professora/turmas/[turmaId]` usam Tailwind v4 com o tema da Capital em `src/app/(teacher)/teacher.css`. O painel reúne a navegação de turmas, a Arena, as revisões e as fichas com atributos segmentados e histórico. Os códigos começam ocultos e podem ser revelados ou copiados.
+- As artes geradas com ImageGen estão em `public/teacher/arena-banner.webp` (1920 × 640) e `public/teacher/capital.webp` (540 × 1080).
+- `npm test` executou o build de produção e passou em 15 suítes e 93 testes. Os quatro cenários de `e2e/classroom.spec.mjs` passaram no Chrome com SQLite temporário. O cenário do painel conferiu as larguras de 1536, 820, 390 e 360 px, e as capturas de desktop e celular foram inspecionadas. O aceite em celulares físicos na rede da aula permanece pendente.
+
+<details>
+<summary>Prompts das artes</summary>
+
+- **Banner.** Ultra wide cinematic Art Deco dashboard background only, pitch dark forested mountain valley at dusk, orange storm light on right, a prominent original abstract bronze soaring bird sculpture framed by a gold circle and lit from below with sparks on rightmost third, image kept very dark and low contrast on the left for interface text. Dark gold, near-black, premium film matte painting. No text, no UI, no letters, no logos. 5:1 composition intended for wide cropping.
+- **Capital.** Vertical cinematic matte painting for a slim sidebar background, monumental fictional dark Art Deco capital tower, richly lit bronze spires and symmetrical stepped stone facades, dark burgundy banners, wet forecourt in foreground reflecting warm evening lighting. Tower fills the middle, dark empty upper margin and lower fade into near black. No text, no UI, no readable marks. Portrait composition.
+
+</details>
+
+## The First Night
+
+- As rotas `arena/result`, `arena/night` e `arena/complete` ligam o resultado da Cornucópia à noite e ao encerramento. O layout do aluno usa `_components/GameHud/` para os corações e o painel da mochila. A arte enviada está em `src/assets/first-night-background.webp`. O painel da professora exibe o nome das novas cenas.
+- `src/server/domain/first-night.mjs` resolve os seis desfechos. A aplicação e a persistência da Arena registram a origem do dano, a escolha, as perguntas e o resultado por aluno. Os contratos, a sessão e o painel da professora recebem os efeitos salvos. Resultados antigos sem o registro de dano passam pela transição neutra.
+- `tests/unit/first-night.test.mjs`, `tests/unit/arena.test.mjs` e `tests/integration/session-http.test.mjs` cobrem as tabelas, os limites de vida, a separação por aluno e a retomada após reinício. `e2e/classroom.spec.mjs` cobre a transição segura, os dois ferimentos, a abertura da mochila na terceira pergunta e a revisita do resultado. O cenário também confirma a chegada ao inventário quando a sessão avança antes da consulta da sala da Arena. As capturas de decisão, pergunta, mochila e resultado foram inspecionadas nas duas resoluções. O projeto está sem script de lint.
 
 ## The Arena
 

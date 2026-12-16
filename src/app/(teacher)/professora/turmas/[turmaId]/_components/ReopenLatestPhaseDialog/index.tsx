@@ -2,7 +2,6 @@ import {
   Alert, AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogTitle, AlertDialogTrigger, Button,
 } from '@/components/ui';
-import { styles } from './style';
 
 interface ReopenLatestPhaseDialogProps {
   studentName: string;
@@ -26,7 +25,7 @@ export function ReopenLatestPhaseDialog({
       <AlertDialogDescription>
         O aluno voltará ao início desta fase. As respostas de Entrevista ou Patrocínio serão apagadas; tentativas de treinamento permanecem no histórico. As fases anteriores, o cadastro e o distrito serão mantidos.
       </AlertDialogDescription>
-      <div className={styles['story-actions']}>
+      <div className="flex flex-wrap gap-2">
         <AlertDialogCancel asChild><Button variant="secondary" disabled={busy}>Cancelar</Button></AlertDialogCancel>
         <Button variant="destructive" disabled={busy} onClick={() => void onReopen().then((reopened) => {
           if (reopened) onOpenChange(false);

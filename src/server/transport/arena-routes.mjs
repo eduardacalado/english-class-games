@@ -16,6 +16,11 @@ export function mountArenaRoutes(api, arena, classrooms) {
   student('post', '/backpack', arena.pickBackpack);
   student('post', '/quiz/start', arena.startArenaQuiz);
   student('post', '/quiz/answer', arena.answerArenaQuiz);
+  student('get', '/night', arena.readNight);
+  student('post', '/night/enter', arena.enterNight);
+  student('post', '/night/choice', arena.chooseNight);
+  student('post', '/night/answer', arena.answerNight);
+  student('post', '/night/continue', arena.completeNight);
 
   api.post('/admin/classes/:id/arena/start', ({ session, params }) => {
     const accessError = teacherErrorResponse(sessionAccess(session, 'teacher'));

@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId, SponsorshipState, StudentJourney, ArenaState, BackpackId } from './contracts';
+import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId, SponsorshipState, StudentJourney, ArenaState, BackpackId, NightChoice, NightState } from './contracts';
 
 const classPath = (id: number) => '/admin/classes/' + id;
 const stationPath = (station: StationId) => '/student/' + station;
@@ -46,3 +46,13 @@ export const startArenaQuiz = (roundId: number) =>
   api<ArenaState>(arenaPath + '/quiz/start', { roundId });
 export const answerArenaQuiz = (roundId: number, position: number, option: string) =>
   api<ArenaState>(arenaPath + '/quiz/answer', { roundId, position, option });
+
+const nightPath = arenaPath + '/night';
+export const getFirstNight = () => api<NightState>(nightPath);
+export const enterFirstNight = (roundId: number) => api<NightState>(nightPath + '/enter', { roundId });
+export const chooseFirstNight = (roundId: number, choice: NightChoice) =>
+  api<NightState>(nightPath + '/choice', { roundId, choice });
+export const answerFirstNight = (roundId: number, position: number, option: string) =>
+  api<NightState>(nightPath + '/answer', { roundId, position, option });
+export const completeFirstNight = (roundId: number) =>
+  api<{ scene: 'arena-complete' }>(nightPath + '/continue', { roundId });

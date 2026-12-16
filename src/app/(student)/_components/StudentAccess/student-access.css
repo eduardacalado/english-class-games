@@ -1,0 +1,41 @@
+.student-access {
+  --access-gold: #f1c776;
+  --access-ink: #f4e6ce;
+  --access-cut: polygon(.65rem 0, calc(100% - .65rem) 0, 100% .65rem, 100% calc(100% - .65rem), calc(100% - .65rem) 100%, .65rem 100%, 0 calc(100% - .65rem), 0 .65rem);
+  --page-padding: clamp(.65rem, 3vw, 2rem);
+  background: linear-gradient(#120e1112, #08070a38), url('/student-access/valley.webp') 65% center / cover no-repeat, #121012;
+}
+
+.student-access-frame {
+  --frame-cut: polygon(1.8rem 0, calc(100% - 1.8rem) 0, 100% 1.8rem, 100% calc(100% - 1.8rem), calc(100% - 1.8rem) 100%, 1.8rem 100%, 0 calc(100% - 1.8rem), 0 1.8rem);
+  filter: drop-shadow(0 1.2rem 2.8rem #000b);
+}
+
+.student-access-frame::before, .student-access-frame::after,
+.student-access-join::before, .student-access-register::before, .student-access-register::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  clip-path: var(--access-cut);
+}
+
+.student-access-frame::before, .student-access-frame::after { clip-path: var(--frame-cut); }
+.student-access-frame::before { background: linear-gradient(145deg, #f8d996, #a9773a 45%, #edbc77 90%); }
+.student-access-frame::after {
+  inset: 2px;
+  background: radial-gradient(ellipse at 50% 3%, #1c1712, #0b0a09 54%, #10100e);
+  box-shadow: inset 0 0 0 5px #0a0908, inset 0 0 0 6px #b3874b;
+}
+
+.student-access-rule::before, .student-access-rule::after {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d9a75c);
+  content: '';
+}
+.student-access-rule::after { transform: scaleX(-1); }
+
+.student-access-join::before { background: linear-gradient(155deg, #b47d35, #f5d084 43%, #c28a43); }
+.student-access-register::before { background: linear-gradient(145deg, #eab86e, #90512e 70%, #ce9b62); }
+.student-access-register::after { inset: 1px; background: radial-gradient(ellipse at 30% 0%, #631521, #350e15 72%); }

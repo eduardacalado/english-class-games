@@ -6,6 +6,7 @@ import type { Classroom } from '@/http/contracts';
 export function useClassList(classId?: string) {
   const router = useRouter();
   const [classes, setClasses] = useState<Classroom[]>([]);
+  const [isLoadingClasses, setIsLoadingClasses] = useState(true);
   const [current, setCurrent] = useState<Classroom>();
   const [confirmDelete, setConfirmDelete] = useState<number>();
   const [notice, setNotice] = useState('');
@@ -15,7 +16,15 @@ export function useClassList(classId?: string) {
   const report = (error: unknown) => setError(error instanceof Error ? error.message : 'Falha na conexão.');
 
   useEffect(() => {
-    listClasses().then(setClasses).catch(report);
+    let active = true;
+    listClasses().then((classrooms) => {
+      if (active) setClasses(classrooms);
+    }).catch((error) => {
+      if (active) report(error);
+    }).finally(() => {
+      if (active) setIsLoadingClasses(false);
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -69,5 +78,5 @@ export function useClassList(classId?: string) {
     }
   }
 
-  return { classes, current, confirmDelete, setConfirmDelete, notice, error, busy, remove, create };
+  return { classes, isLoadingClasses, current, confirmDelete, setConfirmDelete, notice, error, busy, remove, create };
 }

@@ -26,13 +26,15 @@ export function migrateArena(db) {
       UNIQUE (round_id, pick_order)
     );
   `);
+  const columns = db.pragma('table_info(arena_entries)');
+  if (!columns.some(({ name }) => name === 'night')) db.exec('ALTER TABLE arena_entries ADD COLUMN night TEXT');
 }
 
 export function arenaStore(db) {
   const participant = db.prepare('SELECT class_id AS classId, scene FROM participants WHERE id = ?');
   const entry = db.prepare(`
     SELECT e.round_id AS roundId, r.opens_at AS opensAt, r.closed_at AS closedAt,
-      a.backpack_id AS backpackId, a.slow, e.questions, e.answers, e.result
+      a.backpack_id AS backpackId, a.slow, e.questions, e.answers, e.result, e.night
     FROM arena_entries e LEFT JOIN arena_rounds r ON r.id = e.round_id
     LEFT JOIN arena_reservations a ON a.round_id = r.id AND a.participant_id = e.participant_id
     WHERE e.participant_id = ?
@@ -55,6 +57,7 @@ export function arenaStore(db) {
   const move = db.prepare('UPDATE participants SET scene = ? WHERE id = ? AND scene = ?');
   const saveQuestions = db.prepare('UPDATE arena_entries SET questions = ? WHERE participant_id = ?');
   const saveAnswer = db.prepare('UPDATE arena_entries SET answers = ?, result = ? WHERE participant_id = ?');
+  const saveNight = db.prepare('UPDATE arena_entries SET night = ? WHERE participant_id = ?');
 
   return {
     read: (operation) => db.transaction(operation),
@@ -63,7 +66,8 @@ export function arenaStore(db) {
     entry(id) {
       const saved = entry.get(id);
       if (!saved) return;
-      return { ...saved, questions: JSON.parse(saved.questions), answers: JSON.parse(saved.answers), result: JSON.parse(saved.result) };
+      return { ...saved, questions: JSON.parse(saved.questions), answers: JSON.parse(saved.answers),
+        result: JSON.parse(saved.result), night: JSON.parse(saved.night) };
     },
     classSize: (classId) => classSize.get(classId),
     lobby: (classId) => lobby.all(classId),
@@ -79,5 +83,6 @@ export function arenaStore(db) {
     move: (id, from, to) => move.run(to, id, from).changes === 1,
     saveQuestions: (id, questions) => saveQuestions.run(JSON.stringify(questions), id),
     saveAnswer: (id, answers, result) => saveAnswer.run(JSON.stringify(answers), result ? JSON.stringify(result) : null, id),
+    saveNight: (id, night) => saveNight.run(JSON.stringify(night), id),
   };
 }

@@ -1,0 +1,78 @@
+.teacher-theme {
+  --background: #090908;
+  --foreground: #f2e5cf;
+  --card: #151310;
+  --primary: #dfb568;
+  --primary-foreground: #18110a;
+  --secondary: #262019;
+  --secondary-foreground: #f2dfb7;
+  --wine: #601c22;
+  --border: #8f6b39;
+  --radius: .25rem;
+  --capital-muted: #c3ae90;
+  --capital-gold: #e6bb73;
+  --capital-line: #a6804a;
+  --capital-cut: polygon(.8rem 0, calc(100% - .8rem) 0, 100% .8rem, 100% calc(100% - .8rem), calc(100% - .8rem) 100%, .8rem 100%, 0 calc(100% - .8rem), 0 .8rem);
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.teacher-theme .ui-button { text-align: center; }
+.teacher-theme .ui-button.bg-primary { background: linear-gradient(155deg, #f1d293, #b18040); }
+.teacher-theme .ui-button.bg-secondary { border-color: var(--border); }
+.teacher-theme .ui-input { background: #0c0b09; }
+.teacher-theme .ui-dialog { border-color: var(--capital-line); }
+.teacher-theme button:disabled { cursor: default; }
+.teacher-theme .teacher-arena-start:disabled {
+  background: #302d29;
+  border-color: #6b6254;
+  color: #c9bfb0;
+  opacity: 1;
+}
+
+.teacher-frame {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(135deg, #dfb574, #513813 45%, #b78c4a 82%, #ebc98b);
+  clip-path: var(--capital-cut);
+}
+
+.teacher-frame::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  clip-path: var(--capital-cut);
+  background: radial-gradient(ellipse at 12% 0%, #211a12, transparent 58%), linear-gradient(140deg, #131210, #0d0d0c 75%);
+}
+
+.teacher-rule {
+  align-items: center;
+  gap: .65rem;
+  color: var(--capital-gold);
+}
+
+.teacher-rule::before, .teacher-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--capital-line));
+}
+.teacher-rule::after { transform: scaleX(-1); }
+
+.teacher-capital {
+  background: linear-gradient(to bottom, #110f0d 1%, transparent 25%, transparent 67%, #110f0d 98%),
+    url('/teacher/capital.webp') center 53% / cover no-repeat;
+}
+
+.teacher-hero {
+  background: linear-gradient(90deg, #0c0b0a 1%, #0c0b0ae8 23%, #100d0a44 68%, #100d0a18),
+    url('/teacher/arena-banner.webp') center 49% / cover no-repeat, #16100b;
+}
+
+@media (max-width: 40rem) {
+  .teacher-hero {
+    background-position: center, 69% 50%;
+    background-image: linear-gradient(90deg, #0c0b0a 1%, #0c0b0ade 46%, #0c0b0a58), url('/teacher/arena-banner.webp');
+  }
+}

@@ -1,4 +1,5 @@
 export const arenaQuestionCount = 10;
+export const maxLife = 7;
 export const countdownMs = 3000;
 export const readyWindowMs = 10000;
 
@@ -31,6 +32,13 @@ export function scoreEscape(questions, answers) {
   return { correct, escapedSafely };
 }
 
-export function arenaLife(slow, escapedSafely) {
-  return 7 - Number(Boolean(slow)) - Number(escapedSafely === false);
+export function arenaLife(slow, result) {
+  return result?.life ?? (maxLife - Number(Boolean(slow)) - Number(result?.escapedSafely === false));
+}
+
+export function cornucopiaOutcome(questions, answers, lifeBeforeQuiz, backpackDamage) {
+  const score = scoreEscape(questions, answers);
+  const life = Math.max(0, lifeBeforeQuiz - Number(!score.escapedSafely));
+  const damage = { backpack: backpackDamage, escape: lifeBeforeQuiz - life };
+  return { ...score, damage, life };
 }

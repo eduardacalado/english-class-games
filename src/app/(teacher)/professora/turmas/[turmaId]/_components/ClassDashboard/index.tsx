@@ -1,117 +1,80 @@
-import { useState } from 'react';
-import {
-  Button, Alert, Badge, AlertDialog, AlertDialogTrigger, AlertDialogContent,
-  AlertDialogTitle, AlertDialogDescription, AlertDialogCancel,
-} from '@/components/ui';
-import { isStation } from '@/content/station-content';
-import { stationLabels } from '@/content/teacher-labels';
-import type { Status, StationId } from '@/http/contracts';
-import { ReopenLatestPhaseDialog } from '../ReopenLatestPhaseDialog';
+import { Alert, Button } from '@/components/ui';
+import { AccessCode } from '../../../../../_components/AccessCode';
+import { TeacherIcon } from '../../../../../_components/TeacherIcon';
 import { StationReview } from '../StationReview';
+import { StudentProgressCard } from '../StudentProgressCard';
 import { useClassDashboard } from './useClassDashboard';
-import { styles } from './style';
-
-const sceneLabels = {
-  intro: 'Abertura', district: 'Distrito', profile: 'Ficha', mentor: 'Mentor',
-  'training-room': 'Sala de treino', ampert: 'Convite de Ampert',
-  interview: 'Entrevista em andamento', 'interview-complete': 'Entrevista concluída',
-  'sponsorship-intro': 'Introdução ao patrocínio',
-  'sponsorship-quiz': 'Quiz de patrocínio', 'sponsorship-result': 'Resultado de patrocínio',
-  'arena-room': 'Sala da Arena', 'arena-backpack': 'Mochila da Arena',
-  'arena-quiz': 'Quiz da Cornucópia', 'arena-result': 'Resultado da Cornucópia',
-  'ampert-pause': 'Pausa após o convite', 'training-pause': 'Pausa após o treino',
-};
-const statusLabels = {
-  encounter: 'Atividade pendente', editing: 'Em edição', waiting: 'Aguardando revisão',
-  returned: 'Devolvida para correção', escaped: 'Concluída sem bônus', approved: 'Aprovada',
-};
-const attributeLabels = ['Natação', 'Força física', 'Combate', 'Velocidade', 'Camuflagem', 'Patrocínio'];
-const phaseLabels = { training: 'Treinamento', interview: 'Entrevista', sponsorship: 'Patrocínio' };
-function decision(station: StationId, status: Status) {
-  if (status === 'encounter') return '';
-  if (station === 'trident') return status === 'escaped' ? 'Treinou sozinho' : 'Aceitou treinar com Maritte';
-  if (station === 'sword') return status === 'escaped' ? 'Fugiu de Panache' : 'Enfrentou Panache';
-  return status === 'escaped' ? 'Recuou de Silka' : 'Enfrentou Silka';
-}
 
 export function ClassDashboard({ classId, name }: { classId: number; name: string }) {
   const { summary, busy, offline, error, review, clearProgress, reopenLatestPhase, startArena } = useClassDashboard(classId);
-  const [resetStudentId, setResetStudentId] = useState<number>();
-  const [reopeningStudentId, setReopeningStudentId] = useState<number>();
+  const arena = summary?.arena;
+  const unavailable = busy || offline;
+  let arenaHint = '';
+  if (arena?.inProgress) arenaHint = 'Rodada em andamento.';
+  else if (arena && arena.enrolled < 2) arenaHint = 'São necessários pelo menos dois alunos inscritos.';
+  else if (arena && !arena.canStart) arenaHint = 'Aguarde todos os alunos entrarem na Arena.';
+
+  let gridClass = 'grid gap-4';
+  if (summary?.participants.length === 1) gridClass += ' max-w-2xl';
+  if (summary?.participants.length === 2) gridClass += ' md:grid-cols-2';
+  if (summary && summary.participants.length >= 3) gridClass += ' md:grid-cols-2 min-[1440px]:grid-cols-3';
+
   return <section aria-labelledby="class-name">
-    <h2 id="class-name">{name}</h2>
-    {offline && <p role="status">{summary ? 'Conexão interrompida. Exibindo a última atualização da turma.' : 'Conexão interrompida. Tentando carregar a turma.'}</p>}
+    <header className="teacher-hero -mx-3 -mt-3 min-h-49 border-0 border-b border-solid border-border px-6 py-3 sm:px-10 lg:mx-0 lg:-mt-3">
+      <p className="mt-2 mb-2 text-xs font-bold tracking-[.26em] text-primary uppercase sm:text-sm">Painel da professora</p>
+      <h1 id="class-name" className="my-1 text-4xl leading-tight text-foreground [overflow-wrap:anywhere] sm:text-[3.4rem]">{name}</h1>
+      {summary && <>
+        <AccessCode label="Código de inscrição da turma" code={summary.joinCode} />
+        <details className="text-xs text-[var(--capital-muted)]">
+          <summary className="w-fit cursor-pointer py-1">Como compartilhar os códigos</summary>
+          <p className="m-0 max-w-md">Compartilhe este código para o primeiro acesso. Depois, entregue a cada aluno seu código individual.</p>
+        </details>
+      </>}
+    </header>
+    {offline && <p role="status" className="px-2 text-[var(--capital-muted)]">{summary
+      ? 'Conexão interrompida. Exibindo a última atualização da turma.'
+      : 'Conexão interrompida. Tentando carregar a turma.'}</p>}
     {error && <Alert>{error}</Alert>}
-    {!summary && !offline && <p role="status">Carregando turma…</p>}
-    {summary && <>
-      <p>Código de inscrição da turma <code>{summary.joinCode}</code></p>
-      <p>Compartilhe este código para o primeiro acesso. Depois, entregue a cada aluno seu código individual.</p>
-      <section aria-labelledby="arena-control">
-        <h3 id="arena-control">Arena</h3>
-        {summary.arena.inProgress ? <p role="status">Rodada em andamento.</p>
-          : <p role="status">Alunos prontos na Arena: {summary.arena.ready} de {summary.arena.enrolled}</p>}
-        <Button disabled={busy || offline || !summary.arena.canStart} onClick={() => void startArena()}>Iniciar Arena</Button>
-      </section>
-      <div className={styles['class-dashboard']}>
-        <section aria-labelledby="pending-reviews">
-          <h3 id="pending-reviews">Aguardando revisão</h3>
-          {summary.pending.length === 0 && <p>Nenhum envio aguardando revisão.</p>}
-          {summary.pending.map((item) => <StationReview key={item.id} item={item} busy={busy || offline}
+    {!summary && !offline && <p role="status" className="px-2">Carregando turma…</p>}
+    {summary && arena && <>
+      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <section aria-labelledby="arena-control" className="teacher-frame min-h-31 px-5 py-3 sm:px-7">
+          <h2 id="arena-control" className="m-0 flex items-center gap-3 text-2xl">
+            <TeacherIcon name="arena" className="size-7 shrink-0 text-primary" /> Arena
+          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="min-w-40 flex-1">
+              <p className="my-1 text-sm" role="status">{arena.ready} de {arena.enrolled} alunos prontos</p>
+              <progress className="block h-3 w-full accent-primary" aria-label="Alunos prontos para a Arena"
+                value={arena.ready} max={Math.max(1, arena.enrolled)} />
+            </div>
+            <Button className="teacher-arena-start" disabled={unavailable || !arena.canStart} onClick={() => void startArena()}>Iniciar Arena</Button>
+          </div>
+          {arenaHint && <p className="mt-1 mb-0 text-xs text-[var(--capital-muted)]">{arenaHint}</p>}
+        </section>
+        <section aria-labelledby="pending-reviews" className="teacher-frame min-h-23 px-5 py-3 sm:px-7 xl:min-h-31">
+          <h2 id="pending-reviews" className="m-0 flex flex-wrap items-center gap-2 text-2xl">
+            <TeacherIcon name="check" className="size-7 shrink-0 text-primary" /> Aguardando revisão
+          </h2>
+          {summary.pending.length === 0 ? <p className="mt-3 mb-0">Nenhum envio aguardando revisão.</p>
+            : <p className="mt-2 mb-0 text-sm text-primary">{summary.pending.length} {summary.pending.length === 1 ? 'envio pendente' : 'envios pendentes'}</p>}
+          {summary.pending.map((item) => <StationReview key={item.id} item={item} busy={unavailable}
             onReview={(action) => void review(item.station, item.id, action)} />)}
         </section>
-        <section aria-labelledby="student-progress">
-          <h3 id="student-progress">Progresso dos alunos</h3>
-          {summary.participants.length === 0 && <p>Nenhum aluno inscrito.</p>}
-          {summary.participants.map((student) => <article key={student.id} className={styles['story']}>
-            <h4>{student.name} · Distrito {student.district}</h4>
-            <p>Código individual <code>{student.code}</code></p>
-            {student.reopenablePhase && <>
-              <p>Última fase reabrível · <Badge>{phaseLabels[student.reopenablePhase]}</Badge></p>
-              <ReopenLatestPhaseDialog studentName={student.name} phaseLabel={phaseLabels[student.reopenablePhase]}
-                open={reopeningStudentId === student.id} busy={busy || offline} error={error}
-                onOpenChange={(open) => setReopeningStudentId(open ? student.id : undefined)}
-                onReopen={() => reopenLatestPhase(student.id)} />
-            </>}
-            <AlertDialog open={resetStudentId === student.id} onOpenChange={(open) => setResetStudentId(open ? student.id : undefined)}>
-              <AlertDialogTrigger asChild>
-                <Button variant="secondary" disabled={busy || offline || (summary.arena.inProgress && student.scene === 'arena-room')}>Limpar fases</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogTitle>Limpar as fases de {student.name}?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  O progresso, as escolhas e as respostas deste aluno serão apagados. Ele voltará à Abertura e poderá jogar novamente. O cadastro e o distrito serão mantidos.
-                </AlertDialogDescription>
-                <div className={styles['story-actions']}>
-                  <AlertDialogCancel asChild><Button variant="secondary" disabled={busy}>Cancelar</Button></AlertDialogCancel>
-                  <Button variant="destructive" disabled={busy} onClick={() => void clearProgress(student.id).then((cleared) => {
-                    if (cleared) setResetStudentId(undefined);
-                  })}>Limpar fases</Button>
-                </div>
-              </AlertDialogContent>
-            </AlertDialog>
-            <p>Cena atual · <Badge>{isStation(student.scene) ? stationLabels[student.scene] : sceneLabels[student.scene]}</Badge></p>
-            <p>Convite de Ampert · {student.ampertChoice === 'accept' ? 'Aceitou' : student.ampertChoice === 'decline' ? 'Recusou' : 'Sem escolha registrada'}</p>
-            <ul aria-label="Atributos">
-              {student.attributes.map((value, index) => <li key={attributeLabels[index]}>{attributeLabels[index]} <strong>{value}</strong></li>)}
-            </ul>
-            {student.encounters.map(({ station, available, status, history }) => <section key={station}>
-              <h5>{stationLabels[station]}</h5>
-              <p>{available ? statusLabels[status] : 'Histórico anterior à divisão por distrito'}{status !== 'encounter' && ' · ' + decision(station, status)}</p>
-              {history.length > 0 && <details>
-                <summary>Histórico · {history.length} {history.length === 1 ? 'tentativa' : 'tentativas'}</summary>
-                <ol>
-                  {history.map((attempt) => <li key={attempt.id}>
-                    <strong>{statusLabels[attempt.status]}</strong> · {decision(station, attempt.status)}
-                    {attempt.approval && (attempt.approval === 'oral' ? ' · Aprovação oral' : ' · Aprovação escrita')}
-                    {attempt.reopenedAt !== null && ' · Reaberta'}
-                    {attempt.answers.length > 0 && <ol type="a">{attempt.answers.map((answer, index) => <li key={index}>{answer}</li>)}</ol>}
-                  </li>)}
-                </ol>
-              </details>}
-            </section>)}
-          </article>)}
-        </section>
       </div>
+      <section aria-labelledby="student-progress">
+        <h2 id="student-progress" className="teacher-rule my-4 flex text-center text-xl sm:text-[1.7rem]">
+          <span className="shrink-0 text-sm" aria-hidden="true">◇</span>
+          <span className="text-foreground">Progresso dos alunos</span>
+          <span className="shrink-0 text-sm" aria-hidden="true">◇</span>
+        </h2>
+        {summary.participants.length === 0 && <p className="teacher-frame p-5">Nenhum aluno inscrito.</p>}
+        <div className={gridClass}>
+          {summary.participants.map((student) => <StudentProgressCard key={student.id} student={student}
+            unavailable={unavailable} busy={busy} arenaInProgress={arena.inProgress} error={error}
+            onClear={() => clearProgress(student.id)} onReopen={() => reopenLatestPhase(student.id)} />)}
+        </div>
+      </section>
     </>}
   </section>;
 }

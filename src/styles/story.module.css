@@ -1,3 +1,7 @@
+:global(html):has(.story-screen) {
+  scroll-padding-block: calc(4rem + env(safe-area-inset-top)) calc(4rem + env(safe-area-inset-bottom));
+}
+
 main.story-screen {
   display: flex;
   flex-direction: column;
@@ -15,6 +19,7 @@ main.story-screen {
     max(var(--scene-padding), env(safe-area-inset-right))
     max(var(--scene-padding), env(safe-area-inset-bottom))
     max(var(--scene-padding), env(safe-area-inset-left));
+  padding-block-end: calc(var(--scene-padding) + 4rem + env(safe-area-inset-bottom));
 }
 .story-screen > .story:has(> .story-split:only-child) {
   display: grid;
@@ -104,6 +109,17 @@ main.story-screen {
   z-index: -1;
   background: linear-gradient(90deg, #191316d9, #19131685 65%, #1913164d);
 }
+.story-screen > .story--night {
+  display: grid;
+  align-items: start;
+  padding-block-start: clamp(1.5rem, 12dvh, 7rem);
+  background: #09131d;
+}
+.story--night .training-background { object-position: 68% center; }
+.story--night::before {
+  background: linear-gradient(90deg, #07101bd9, #07101bc7 44%, #07101b26 83%),
+    linear-gradient(0deg, #070d17c9, transparent 72%);
+}
 .room-content { max-width: 36rem; }
 .story--training-room .attribute-track { background: #2b2327; }
 
@@ -134,13 +150,19 @@ main.story-screen {
 }
 
 
-.student-menu {
-  position: relative;
-  z-index: 1;
+.game-header {
+  position: sticky;
+  z-index: 3;
+  inset-block-start: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: max(.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     .5rem max(1rem, env(safe-area-inset-left));
   background: var(--wine);
 }
+
+.student-menu { position: relative; }
 
 .student-menu summary {
   width: fit-content;
@@ -153,7 +175,7 @@ main.story-screen {
   position: absolute;
   inset-block-start: 100%;
   inset-inline-start: 0;
-  width: min(16rem, 100%);
+  width: min(16rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 5rem);
   overflow: auto;
   padding: 1rem 1rem 1rem max(1rem, env(safe-area-inset-left));

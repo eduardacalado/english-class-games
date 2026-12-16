@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/http/client';
-import type { StudentSession, StoryAction, Session } from '@/http/contracts';
+import type { Backpack, StudentSession, StoryAction, Session } from '@/http/contracts';
 import { getSession, loginSession, registerStudent, progressInterview, chooseAmpert, navigateStation, advanceScene, logoutSession } from '@/http/operations';
 
 export function useSession(role: Session['role']) {
@@ -138,5 +138,10 @@ export function useSession(role: Session['role']) {
     }
   }
 
-  return { session, loading, busy, error, student, studentOffline, login, register, advance, logout };
+  function updateArenaProgress(progress: { life: number; backpack?: Backpack }) {
+    studentRequest.current++;
+    setSession((current) => current?.role === 'student' ? { ...current, ...progress } : current);
+  }
+
+  return { session, loading, busy, error, student, studentOffline, login, register, advance, logout, updateArenaProgress };
 }

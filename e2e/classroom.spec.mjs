@@ -71,6 +71,14 @@ const visualTest = test.extend({
             db.close();
           }
         },
+        nightQuestions(participantId) {
+          const db = new Database(join(directory, 'test.sqlite'), { readonly: true });
+          try {
+            return JSON.parse(db.prepare('SELECT night FROM arena_entries WHERE participant_id = ?').pluck().get(participantId)).questions;
+          } finally {
+            db.close();
+          }
+        },
         expireSession(token) {
           const db = new Database(join(directory, 'test.sqlite'));
           try {
@@ -94,7 +102,38 @@ const visualTest = test.extend({
   address: async ({ classroomServer }, use) => use(classroomServer.address),
 });
 
-visualTest('Arena synchronizes backpack selection and resumes the individual escape quiz', async ({ browser, classroomServer, address }) => {
+visualTest('student entry displays its artwork and keeps the access actions reachable', async ({ page, address }, testInfo) => {
+  await page.setViewportSize({ width: 1672, height: 941 });
+  await page.goto(address);
+  const heading = page.getByRole('heading', { name: 'Join your class' });
+  await expect(heading).toBeVisible();
+  await expect.poll(() => page.locator('img[src="/student-access/crest.webp"]').evaluate((crest) => crest.naturalWidth)).toBeGreaterThan(0);
+  const landscape = await page.request.get(address + '/student-access/valley.webp');
+  expect(landscape.ok()).toBe(true);
+  expect(await page.locator('main').evaluate((entry) => getComputedStyle(entry).backgroundImage)).toContain('/student-access/valley.webp');
+  await page.screenshot({ path: testInfo.outputPath('entrada-desktop.png'), animations: 'disabled' });
+
+  await page.setViewportSize({ width: 360, height: 640 });
+  const accessCode = page.getByLabel('Access code');
+  const join = page.getByRole('button', { name: 'Join', exact: true });
+  const register = page.getByRole('button', { name: 'Register for the first time' });
+  const teacherAccess = page.getByRole('link', { name: 'Teacher access' });
+  await expect(register).toBeInViewport();
+  await expect(teacherAccess).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.screenshot({ path: testInfo.outputPath('entrada-celular.png'), animations: 'disabled' });
+
+  for (const control of [accessCode, join, register, teacherAccess]) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+  }
+  await accessCode.fill('INVALID');
+  await accessCode.press('Enter');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(heading).toBeVisible();
+});
+
+visualTest('Arena synchronizes backpacks and preserves life and answers through The First Night', async ({ browser, classroomServer, address }, testInfo) => {
   const contexts = [];
   async function openSession(path, credentials, viewport, hasTouch = false) {
     const context = await browser.newContext({ baseURL: address, viewport, hasTouch });
@@ -128,6 +167,11 @@ visualTest('Arena synchronizes backpack selection and resumes the individual esc
     await expect(first.getByRole('list', { name: 'Attributes' })).toContainText('Life 7');
     await expect(first.getByRole('list', { name: 'Attributes' })).toContainText('Sponsorship 1');
     await first.getByText('Menu', { exact: true }).click();
+    await first.getByRole('button', { name: 'Backpack', exact: true }).click();
+    await expect(first.getByRole('dialog', { name: 'No backpack yet' })).toBeVisible();
+    await expect(first.getByRole('img', { name: '7 of 7 lives' }).locator('svg')).toHaveCount(7);
+    await first.keyboard.press('Escape');
+    await expect(first.getByRole('button', { name: 'Backpack', exact: true })).toBeFocused();
     await expect(start).toBeEnabled();
     await start.click();
     await expect(first.getByRole('timer')).toBeVisible();
@@ -140,17 +184,30 @@ visualTest('Arena synchronizes backpack selection and resumes the individual esc
     const firstBackpack = first.getByRole('button', { name: 'Backpack 1', exact: true });
     await firstBackpack.focus();
     await first.keyboard.press('Enter');
+    await expect(first.getByRole('button', { name: 'Backpack 1 · Yours' })).toBeVisible();
+    await first.getByRole('button', { name: 'Backpack', exact: true }).click();
+    await expect(first.getByRole('dialog', { name: 'Backpack 1 · Survival' })).toBeVisible();
+    await first.getByRole('button', { name: 'Close backpack' }).click();
+    await expect(first.getByRole('button', { name: 'Backpack', exact: true })).toBeFocused();
     await expect(second.getByRole('button', { name: 'Backpack 1 · Taken' })).toBeDisabled();
     await second.getByRole('button', { name: 'Backpack 2', exact: true }).tap();
+    await expect(second.getByRole('button', { name: 'Backpack 2 · Yours' })).toBeVisible();
+    const savedRoom = await (await second.request.get('/api/student/arena')).json();
+    const arenaEndpoint = '**/api/student/arena';
+    await second.route(arenaEndpoint, (route) => {
+      if (new URL(second.url()).pathname === '/jogo/arena') return route.fulfill({ json: savedRoom });
+      return route.continue();
+    });
     await last.reload();
     await expect(last.getByRole('button', { name: 'Backpack 2 · Taken' })).toBeDisabled();
     await last.getByRole('button', { name: 'Backpack 3', exact: true }).tap();
 
     await expect(first.getByRole('heading', { name: 'Backpack 1 · Survival' })).toBeVisible();
     await expect(second.getByRole('heading', { name: 'Backpack 2 · Combat and Protection' })).toBeVisible();
+    await second.unroute(arenaEndpoint);
     await expect(last.getByRole('heading', { name: 'Backpack 3 · Exploration and Strategy' })).toBeVisible();
     await expect(last.getByText('Too slow, they hit you! -1 life')).toBeVisible();
-    await expect(last.getByText('Sunflower shaped bombs (3)')).toBeVisible();
+    await expect(last.getByRole('region', { name: 'Class story' }).getByText('Sunflower shaped bombs (3)')).toBeVisible();
     await expect(first.getByText('Sunflower shaped bombs (3)')).toHaveCount(0);
     await last.getByText('Menu', { exact: true }).tap();
     await expect(last.getByRole('list', { name: 'Attributes' })).toContainText('Life 6');
@@ -172,6 +229,122 @@ visualTest('Arena synchronizes backpack selection and resumes the individual esc
     expect(await last.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await last.getByText('Menu', { exact: true }).tap();
     await expect(last.getByRole('list', { name: 'Attributes' })).toContainText('Life 5');
+    await last.getByText('Menu', { exact: true }).tap();
+    await last.getByRole('button', { name: 'Continue' }).tap();
+    await expect(last.getByRole('heading', { name: 'The First Night' })).toBeVisible();
+    await expect(last.getByText('You’ll answer five questions either way.')).toBeVisible();
+    await expect(last.getByRole('img', { name: '5 of 7 lives' })).toBeVisible();
+    await last.getByRole('button', { name: 'Ask for a sponsor gift' }).tap();
+    await expect(last.getByText('Get all five right to succeed.')).toBeVisible();
+    await last.getByRole('button', { name: 'Leave it untreated' }).tap();
+    await expect(last.getByText('You’ll lose 2 Lives after the questions.')).toBeVisible();
+
+    const nightViewports = [{ width: 360, height: 800 }, { width: 1366, height: 768 }];
+    const titleTopByWidth = new Map();
+    async function captureNight(stage, action) {
+      for (const size of nightViewports) {
+        await last.setViewportSize(size);
+        const title = await last.getByRole('heading', { name: 'The First Night' }).boundingBox();
+        if (stage === 'decision') titleTopByWidth.set(size.width, title.y);
+        else expect(title.y).toBe(titleTopByWidth.get(size.width));
+        const bounds = await action.boundingBox();
+        expect(bounds.height).toBeGreaterThanOrEqual(44);
+        expect(bounds.y).toBeGreaterThan(60);
+        expect(bounds.y + bounds.height).toBeLessThan(size.height - 64);
+        expect(await last.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+        await last.screenshot({ path: testInfo.outputPath(`${stage}-${size.width}.png`), animations: 'disabled' });
+      }
+      await last.setViewportSize(nightViewports[0]);
+    }
+
+    const startQuestions = last.getByRole('button', { name: 'Start questions' });
+    await captureNight('decision', startQuestions);
+    await startQuestions.tap();
+    await expect(last.getByText('Question 1 of 5')).toBeVisible();
+    const nightQuestions = classroomServer.nightQuestions(lastParticipant.id);
+    const longest = [...nightQuestions].sort((left, right) => right.question.length - left.question.length)[0];
+    const backpackButton = last.getByRole('button', { name: 'Backpack', exact: true });
+    const inventory = last.getByRole('dialog', { name: 'Backpack 3 · Exploration and Strategy' });
+    for (const [index, question] of nightQuestions.entries()) {
+      await expect(last.getByText('Question ' + (index + 1) + ' of 5')).toBeVisible();
+      await expect(last.getByRole('img', { name: '5 of 7 lives' })).toBeVisible();
+      if (question.id === longest.id) {
+        const lastOption = last.getByRole('button', { name: question.options.D, exact: true });
+        await captureNight('question', lastOption);
+      }
+      if (index === 2) {
+        await backpackButton.tap();
+        await expect(inventory).toBeVisible();
+        await expect(inventory.getByText('Sunflower shaped bombs (3)')).toBeVisible();
+        await expect(last.getByRole('img', { name: '5 of 7 lives' })).toBeVisible();
+        for (const size of nightViewports) {
+          await last.setViewportSize(size);
+          await last.screenshot({ path: testInfo.outputPath(`backpack-${size.width}.png`), animations: 'disabled' });
+        }
+        await last.keyboard.press('Escape');
+        await expect(backpackButton).toBeFocused();
+        await backpackButton.click();
+        await last.mouse.click(16, 140);
+        await expect(inventory).toBeHidden();
+        await expect(backpackButton).toBeFocused();
+        await last.setViewportSize(nightViewports[0]);
+        await last.reload();
+        await expect(last.getByText('Question 3 of 5')).toBeVisible();
+      }
+      await last.getByRole('button', { name: question.options[question.correctOption], exact: true }).tap();
+    }
+    await expect(last.getByRole('heading', { name: 'You have a big untreated wound.' })).toBeVisible();
+    await expect(last.getByText('−2 Lives')).toBeVisible();
+    await expect(last.getByRole('img', { name: '3 of 7 lives' })).toBeVisible();
+    const continueButton = last.getByRole('button', { name: 'Continue' });
+    await captureNight('result', continueButton);
+    await last.reload();
+    await expect(last.getByText('−2 Lives')).toBeVisible();
+    await expect(last.getByRole('img', { name: '3 of 7 lives' })).toBeVisible();
+    await continueButton.tap();
+    await expect(last.getByRole('heading', { name: 'End of the game' })).toBeVisible();
+    await last.goBack();
+    await expect(last.getByText('−2 Lives')).toBeVisible();
+    await expect(last.getByRole('img', { name: '3 of 7 lives' })).toBeVisible();
+    await expect(continueButton).toHaveCount(0);
+
+    async function finishCornucopia(student, participant, score) {
+      const arena = await (await student.request.get('/api/student/arena')).json();
+      const { roundId } = arena;
+      expect((await student.request.post('/api/student/arena/quiz/start', { data: { roundId } })).ok()).toBe(true);
+      for (const [index, { options, correctOption }] of classroomServer.arenaQuestions(participant.id).entries()) {
+        const option = index < score ? correctOption : Object.keys(options).find((key) => key !== correctOption);
+        const response = await student.request.post('/api/student/arena/quiz/answer', { data: { roundId, option, position: index + 1 } });
+        expect(response.ok()).toBe(true);
+      }
+      await student.goto('/jogo/arena/result');
+      await student.getByRole('button', { name: 'Continue' }).click();
+      await expect(student.getByRole('heading', { name: 'The First Night' })).toBeVisible();
+    }
+
+    const firstParticipant = classroom.participants.find(({ name }) => name === 'First tribute');
+    await finishCornucopia(first, firstParticipant, 10);
+    await expect(first.getByText('You made it out safely. Night falls.')).toBeVisible();
+    await expect(first.getByRole('img', { name: '7 of 7 lives' })).toBeVisible();
+    await first.getByRole('button', { name: 'Continue' }).click();
+    await expect(first.getByRole('heading', { name: 'End of the game' })).toBeVisible();
+
+    const secondParticipant = classroom.participants.find(({ name }) => name === 'Second tribute');
+    await second.setViewportSize(nightViewports[0]);
+    await second.emulateMedia({ reducedMotion: 'reduce' });
+    await finishCornucopia(second, secondParticipant, 7);
+    await expect(second.getByRole('img', { name: '6 of 7 lives' })).toBeVisible();
+    await second.getByRole('button', { name: 'Use bandages and antiseptic' }).tap();
+    await second.getByRole('button', { name: 'Start questions' }).tap();
+    await expect(second.getByText('Question 1 of 5')).toBeVisible();
+    for (const { options, correctOption } of classroomServer.nightQuestions(secondParticipant.id)) {
+      await second.getByRole('button', { name: options[correctOption], exact: true }).tap();
+    }
+    await expect(second.getByRole('heading', { name: 'Your wound is now well treated.' })).toBeVisible();
+    await expect(second.getByText('+1 Life')).toBeVisible();
+    const restoredHearts = second.getByRole('img', { name: '7 of 7 lives' });
+    await expect(restoredHearts).toBeVisible();
+    expect(await restoredHearts.evaluate((hearts) => hearts.getAnimations({ subtree: true }))).toHaveLength(0);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }
@@ -425,7 +598,7 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     await page.getByRole('link', { name: 'Teacher access' }).click();
     await expect(page).toHaveURL(address + '/professora');
     await expect(page.locator('input[name="password"]')).toBeVisible();
-    await page.locator('nav a[href="/"]').click();
+    await page.getByRole('link', { name: 'Entrada do aluno' }).click();
     await expect(page).toHaveURL(address + '/');
     await loginVisible();
     await page.getByLabel('Access code').fill(code);
@@ -548,7 +721,8 @@ visualTest('four browsers complete the class and resume using the same database'
     await press(teacher, 'Criar turma');
     await expect(teacher).toHaveURL(/\/professora\/turmas\/\d+$/);
     const dashboardUrl = teacher.url();
-    const joinCode = await teacher.locator('p').filter({ hasText: 'Código de inscrição da turma' }).locator('code').innerText();
+    await teacher.getByRole('button', { name: 'Revelar código de inscrição da turma' }).click();
+    const joinCode = await teacher.locator('code').first().innerText();
 
     const directContext = await browser.newContext({ viewport: { width: 320, height: 640 } });
     contexts.push(directContext);
@@ -619,6 +793,13 @@ visualTest('four browsers complete the class and resume using the same database'
     await reviews.locator('article').filter({ hasText: 'Rafa' }).getByRole('button', { name: 'Aprovar oralmente' }).click();
     await expect(axe.getByText('+1 in combat')).toBeVisible();
     await expect(sword.getByText('Your points stay the same.')).toBeVisible();
+    const history = teacher.getByRole('article', { name: /Joana/ }).locator('details').filter({ hasText: 'Histórico' });
+    const historyDisclosure = history.locator('summary');
+    await historyDisclosure.click();
+    await expect(history).toContainText('Aprovação escrita');
+    await teacher.waitForResponse((response) => response.url().endsWith('/dashboard') && response.ok());
+    await expect(history).toHaveAttribute('open', '');
+    await expect(historyDisclosure).toBeFocused();
 
     for (const { page } of students) {
       await press(page, 'Back to training room');
@@ -645,7 +826,9 @@ visualTest('four browsers complete the class and resume using the same database'
     await sword.reload();
     await expect(sword.getByText('You accepted', { exact: false })).toBeVisible();
 
-    const axeCode = await teacher.locator('article').filter({ hasText: 'Rafa · Distrito 7' }).locator('code').innerText();
+    const axeCard = teacher.getByRole('article', { name: 'Rafa · Distrito 7' });
+    await axeCard.getByRole('button', { name: 'Revelar código individual' }).click();
+    const axeCode = await axeCard.locator('code').innerText();
     const cookies = await axe.context().cookies(address);
     const sessionCookie = cookies.find(({ name }) => name === 'english_class_session');
     classroomServer.expireSession(sessionCookie.value);
@@ -656,5 +839,115 @@ visualTest('four browsers complete the class and resume using the same database'
     await expect(axe.getByRole('heading', { name: 'Ampert’s invitation' })).toBeVisible();
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
+  }
+});
+
+
+visualTest('teacher dashboard conceals codes and adapts to narrow screens', async ({
+  browser, address,
+}, testInfo) => {
+  const context = await browser.newContext({ baseURL: address, viewport: { width: 1536, height: 1024 } });
+  const firstStudent = await browser.newContext({ baseURL: address });
+  const secondStudent = await browser.newContext({ baseURL: address });
+  try {
+    const page = await context.newPage();
+    const browserErrors = [];
+    page.on('pageerror', (error) => browserErrors.push(error.message));
+    await page.goto('/professora');
+    await page.getByLabel('Senha').fill(password);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await page.getByText('Nenhuma turma cadastrada.').waitFor();
+    await page.getByLabel('Nome da turma').fill('Turma de inglês');
+    await page.getByRole('button', { name: 'Criar turma' }).click();
+    await expect(page.getByRole('heading', { name: 'Turma de inglês' })).toBeVisible();
+    await expect(page.getByText('Nenhum aluno inscrito.')).toBeVisible();
+    await expect(page.locator('code')).toHaveCount(0);
+
+    const revealJoinCode = page.getByRole('button', { name: 'Revelar código de inscrição da turma' });
+    await revealJoinCode.click();
+    const joinCode = await page.locator('code').innerText();
+    await page.getByRole('button', { name: 'Ocultar código de inscrição da turma' }).click();
+    await expect(page.locator('code')).toHaveCount(0);
+
+    for (const [student, name, district] of [[firstStudent, 'Lia Alves', 9], [secondStudent, 'Rafa Costa', 7]]) {
+      const response = await student.request.post('/api/register/student', { data: { joinCode, name, district } });
+      expect(response.ok()).toBe(true);
+      const studentPage = await student.newPage();
+      await studentPage.goto('/jogo');
+      for (const label of ['Meet your district', 'View your tribute profile', 'Meet your mentor', 'Enter the training room', 'Next']) {
+        await studentPage.getByRole('button', { name: label, exact: true }).click();
+      }
+      if (district === 9) {
+        await studentPage.getByRole('button', { name: 'Run away', exact: true }).click();
+      } else {
+        await studentPage.getByRole('button', { name: 'Intimidate her back', exact: true }).click();
+        await studentPage.getByRole('button', { name: 'Ask for oral review', exact: true }).click();
+        await page.getByRole('button', { name: 'Aprovar oralmente', exact: true }).click();
+      }
+      await studentPage.getByRole('button', { name: 'Back to training room', exact: true }).click();
+    }
+
+    const students = page.getByRole('region', { name: 'Progresso dos alunos' });
+    await expect(students.getByRole('article')).toHaveCount(2);
+    await expect(students.getByRole('list', { name: 'Atributos' }).first()).toContainText('Camuflagem');
+    const card = students.getByRole('article', { name: /Lia Alves/ });
+    const copyButton = card.getByRole('button', { name: 'Copiar código individual' });
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async (code) => { document.body.dataset.copiedCode = code; },
+      } });
+    });
+    await copyButton.click();
+    await expect(card.getByRole('status')).toHaveText('Código copiado.');
+    await expect(card.locator('code')).toHaveCount(0);
+    await card.getByRole('button', { name: 'Revelar código individual' }).click();
+    await expect(card.locator('code')).toHaveText(await page.locator('body').getAttribute('data-copied-code'));
+    await card.getByRole('button', { name: 'Ocultar código individual' }).click();
+    await expect(card.locator('code')).toHaveCount(0);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+      document.execCommand = () => false;
+    });
+    await copyButton.click();
+    await expect(card.getByRole('status')).toHaveText('Não foi possível copiar. Revele o código para copiar manualmente.');
+    await expect(copyButton).toBeFocused();
+
+    await page.getByLabel('Nome da turma').fill('Segunda turma');
+    await page.getByRole('button', { name: 'Criar turma' }).click();
+    await expect(page.getByRole('heading', { name: 'Segunda turma' })).toBeVisible();
+    await page.getByRole('link', { name: 'Retomar Turma de inglês' }).click();
+    await expect(students.getByRole('article')).toHaveCount(2);
+    await expect(page.getByRole('link', { name: 'Turma de inglês', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('button', { name: 'Iniciar Arena' })).toBeDisabled();
+    for (const asset of ['arena-banner.webp', 'capital.webp']) {
+      const response = await context.request.get('/teacher/' + asset);
+      expect(response.ok()).toBe(true);
+    }
+
+    await page.screenshot({ path: testInfo.outputPath('painel-desktop.png'), fullPage: true });
+    for (const [width, height] of [[820, 1180], [390, 844], [360, 800]]) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const classesToggle = page.getByRole('button', { name: 'Turmas', exact: true });
+    await expect(classesToggle).toHaveAttribute('aria-expanded', 'false');
+    await classesToggle.click();
+    await expect(page.getByRole('link', { name: 'Retomar Segunda turma' })).toBeVisible();
+    await classesToggle.click();
+    await expect(page.getByRole('link', { name: 'Retomar Segunda turma' })).toBeHidden();
+    await page.screenshot({ path: testInfo.outputPath('painel-mobile.png'), fullPage: true });
+
+    await classesToggle.click();
+    await page.getByRole('button', { name: 'Excluir turma', exact: true }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Excluir definitivamente' }).click();
+    await expect(page.getByText('Turma “Turma de inglês” excluída.')).toBeVisible();
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page.getByRole('heading', { name: 'Acesso da professora' })).toBeVisible();
+    expect(browserErrors).toEqual([]);
+  } finally {
+    await Promise.all([context.close(), firstStudent.close(), secondStudent.close()]);
   }
 });

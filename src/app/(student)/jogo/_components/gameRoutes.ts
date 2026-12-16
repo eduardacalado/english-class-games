@@ -20,6 +20,8 @@ export const gameRoutes = {
   'arena-backpack': { path: 'arena/backpack', label: 'Backpack' },
   'arena-quiz': { path: 'arena/quiz', label: 'Cornucopia quiz' },
   'arena-result': { path: 'arena/result', label: 'Cornucopia result' },
+  'arena-night': { path: 'arena/night', label: 'The First Night' },
+  'arena-complete': { path: 'arena/complete', label: 'End of the game' },
   'interview-complete': { path: 'entrevista/concluida', label: 'Interview complete' },
 } satisfies Record<Scene, { path: string; label: string }>;
 

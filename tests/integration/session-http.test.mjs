@@ -89,8 +89,11 @@ test('runs isolated Arena rounds and resumes a private quiz after a server resta
   const anonymous = client(() => server);
   await teacher('/login/teacher', 204, { password: 'senha-apenas-para-o-teste' });
   const arenaPath = '/student/arena';
+  const nightPath = arenaPath + '/night';
   await anonymous(arenaPath, 401);
   await teacher(arenaPath, 403);
+  await anonymous(nightPath, 401);
+  await teacher(nightPath, 403);
 
   async function prepareClass(name, districts) {
     const classroom = await teacher('/admin/classes', 201, { name });
@@ -188,8 +191,91 @@ test('runs isolated Arena rounds and resumes a private quiz after a server resta
     if (position === 10) expect(state).toMatchObject({ phase: 'result', correct: 7, escapedSafely: false, life: 5 });
   }
   expect(await answer(third, thirdQuestions, 10, false)).toMatchObject({ phase: 'result', life: 5 });
+
+  function storedQuestions(participantId, night = false) {
+    const connection = openDatabase(database);
+    try {
+      if (night) return JSON.parse(connection.prepare('SELECT night FROM arena_entries WHERE participant_id = ?').pluck().get(participantId)).questions;
+      return JSON.parse(connection.prepare('SELECT questions FROM arena_entries WHERE participant_id = ?').pluck().get(participantId));
+    } finally {
+      connection.close();
+    }
+  }
+
+  async function exitCornucopia(student, participantId, roundId, score, life, damage) {
+    await student(arenaPath + '/quiz/start', 200, { roundId });
+    for (const [index, { options, correctOption }] of storedQuestions(participantId).entries()) {
+      const option = index < score ? correctOption : Object.keys(options).find((key) => key !== correctOption);
+      const state = await student(arenaPath + '/quiz/answer', 200, { roundId, position: index + 1, option });
+      if (index === 9) expect(state).toMatchObject({ phase: 'result', correct: score, life, damage });
+      else expect(state.life).toBe(life + damage.escape);
+    }
+  }
+
+  async function answerNight(student, participantId, roundId, accepted, score, startingLife, outcome, restart = false) {
+    const choice = accepted ? 'accept' : 'decline';
+    const selection = await student(nightPath + '/choice', 200, { roundId, choice });
+    expect(selection).toMatchObject({ phase: 'quiz', position: 1, life: startingLife });
+    expect(selection).not.toHaveProperty('correctOption');
+    expect(await student(nightPath + '/choice', 200, { roundId, choice })).toEqual(selection);
+    await student(nightPath + '/choice', 409, { roundId, choice: accepted ? 'decline' : 'accept' });
+    await student(nightPath + '/continue', 409, { roundId });
+    const questions = storedQuestions(participantId, true);
+    expect(new Set(questions.map(({ id }) => id)).size).toBe(5);
+    for (const [index, { options, correctOption }] of questions.entries()) {
+      const option = index < score ? correctOption : Object.keys(options).find((key) => key !== correctOption);
+      const payload = { roundId, option, position: index + 1 };
+      const state = await student(nightPath + '/answer', 200, payload);
+      if (index < 4) expect(state).toMatchObject({ phase: 'quiz', position: index + 2, life: startingLife });
+      else expect(state).toMatchObject({ phase: 'result', correct: score, ...outcome });
+      if (index === 1 && restart) {
+        await server.stop();
+        server = await startServer(database);
+      }
+      expect(await student(nightPath + '/answer', 200, payload)).toEqual(state);
+      expect(await student(nightPath, 200)).toEqual(state);
+    }
+  }
+
+  expect(await first(nightPath + '/enter', 200, quizStart)).toMatchObject({ phase: 'transition', scene: 'safe', life: 7 });
+  await first(nightPath + '/choice', 409, { ...quizStart, choice: 'accept' });
+  expect(await first(nightPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
+  expect(await third(nightPath + '/enter', 200, quizStart)).toMatchObject({ phase: 'decision', scene: 'major', life: 5 });
+  await answerNight(third, main.participants[2].id, room.roundId, true, 5, 5,
+    { life: 6, lifeChange: 1, sponsorshipGain: 1 }, true);
+  expect(await third('/session', 200)).toMatchObject({ scene: 'arena-night', life: 6, sponsorship: 1 });
+  expect(await first('/session', 200)).toMatchObject({ scene: 'arena-complete', life: 7 });
+  expect(await third(nightPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
+  expect(await third(nightPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
+  expect(await third(nightPath, 200)).toMatchObject({ phase: 'result', life: 6, sponsorshipGain: 1 });
+
+  const otherRound = { roundId: otherRoom.roundId };
+  await exitCornucopia(otherLast, other.participants[1].id, otherRoom.roundId, 9, 6, { backpack: 1, escape: 0 });
+  expect(await otherLast(nightPath + '/enter', 200, otherRound)).toMatchObject({ phase: 'decision', scene: 'minor', life: 6 });
+  await answerNight(otherLast, other.participants[1].id, otherRoom.roundId, true, 5, 6,
+    { life: 7, lifeChange: 1, sponsorshipGain: 0 });
+  expect((await otherLast('/session', 200)).backpack.items).toContain('Bandages');
+
+  await exitCornucopia(otherFirst, other.participants[0].id, otherRoom.roundId, 10, 7, { backpack: 0, escape: 0 });
+  await exitCornucopia(second, main.participants[1].id, room.roundId, 7, 6, { backpack: 0, escape: 1 });
+  const secondArena = await second(arenaPath, 200);
+  const lowLifeDamage = { backpack: Number(secondArena.backpack.id !== 2), escape: 1 };
+  const legacy = openDatabase(database);
+  const saveFixtureResult = legacy.prepare('UPDATE arena_entries SET result = ? WHERE participant_id = ?');
+  saveFixtureResult.run(JSON.stringify({ correct: 10, escapedSafely: true }), other.participants[0].id);
+  saveFixtureResult.run(JSON.stringify({ correct: 7, escapedSafely: false, damage: lowLifeDamage, life: 1 }), main.participants[1].id);
+  legacy.close();
+  expect(await otherFirst(nightPath + '/enter', 200, otherRound)).toMatchObject({ phase: 'transition', scene: 'neutral', life: 7 });
+
+  expect(await second(nightPath + '/enter', 200, quizStart)).toMatchObject({ phase: 'decision', life: 1 });
+  await answerNight(second, main.participants[1].id, room.roundId, false, 0, 1,
+    { life: 0, lifeChange: -1, sponsorshipGain: 0 });
+  await second(nightPath + '/continue', 200, quizStart);
+  expect(await second('/session', 200)).toMatchObject({ scene: 'arena-complete', life: 0 });
+
   await teacher(firstProgress, 204, undefined, 'DELETE');
   expect(await first('/session', 200)).toMatchObject({ scene: 'intro' });
+  expect(await third('/session', 200)).toMatchObject({ scene: 'arena-complete', life: 6, sponsorship: 1 });
   expect(await third(arenaPath, 200)).toMatchObject({ phase: 'result', life: 5 });
 });
 

@@ -11,7 +11,7 @@ export const GameContext = createContext<ReturnType<typeof useGameSession> | nul
 
 export function useGameSession() {
   const router = useRouter();
-  const { student, loading, busy, error, studentOffline, advance, logout } = useStudentRoute('/jogo');
+  const { student, loading, busy, error, studentOffline, advance, logout, updateArenaProgress } = useStudentRoute('/jogo');
   const [journal, setJournal] = useState<{ currentScene: Scene; journey: StudentJourney }>();
   const [journeyError, setJourneyError] = useState(false);
   const stationDrafts = useRef(new Map<number, Record<number, string>>()).current;
@@ -41,7 +41,7 @@ export function useGameSession() {
   }
 
   return {
-    student, loading, busy, error, studentOffline, logout, stationDrafts,
+    student, loading, busy, error, studentOffline, logout, stationDrafts, updateArenaProgress,
     journey: journal?.journey, journeyReady: journal?.currentScene === scene, journeyError, advanceGame,
   };
 }
