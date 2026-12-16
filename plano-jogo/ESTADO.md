@@ -19,6 +19,19 @@ Próxima ação concreta: validar a Arena e a primeira noite com dois ou três c
 | 10 Migração para Next.js | Concluída. |
 | 11 The Arena e The First Night | Concluídas até o encerramento. |
 
+## Redesign do cadastro e dos quizzes
+
+- `/cadastro` usa a moldura compartilhada `StudentEntryFrame`, com a arte da entrada, campos em Tailwind e seleção nativa de distrito. As rotas `/jogo/sponsorship` e `/jogo/arena/night` compartilham `GameQuiz`, com opções identificadas por letras, progresso de sete e cinco etapas e HUD dourado. O cronômetro permanece no quiz de Patrocínio. A abertura da mochila e a navegação do menu continuam usando o HUD existente.
+- O fundo da Primeira Noite e o brasão da entrada foram reaproveitados. O ImageGen gerou `src/assets/sponsorship-quiz-background.webp` (1672 × 941, cerca de 88 kB) para o quiz de Patrocínio.
+- `npm test` executou o build e passou em 93 testes. Os cinco cenários Playwright passaram no Chrome com SQLite temporário. Foram capturados os três layouts em desktop e celular, com verificação do cadastro, do cronômetro, dos segmentos, da mochila e da retomada. O aceite em aparelho físico na rede de aula continua pendente.
+
+<details>
+<summary>Prompt da arte de Patrocínio</summary>
+
+Crie apenas uma arte panorâmica 16:9 para o fundo de um quiz em um jogo escolar de ficção. Sala de treinamento futurista, sóbria e escura, arquitetura de concreto e aço azul-marinho, piso polido com reflexos, névoa cinematográfica sutil e feixes frios vindos de grandes janelas no alto. Na metade direita aparecem dois painéis verticais escuros inteiros, cada painel com o contorno vermelho rosado de um manequim de treino abstrato e alguns círculos concêntricos discretos. Ambos os painéis devem caber no quadro, aproximadamente a 64% e 85% da largura. A metade esquerda deve ser escura, com arquitetura contínua, reservada para sobreposição posterior de uma interface feita em HTML. Acabamento fotorealista de cenário de cinema. Sem pessoas, armas, textos, marca-d'água, brasão, moldura ou interface.
+
+</details>
+
 ## Redesign do acesso inicial do aluno
 
 - A rota `/` usa Tailwind CSS. O arquivo `StudentAccess/student-access.css` concentra os efeitos decorativos da moldura, dos botões e do fundo. A tela mantém a entrada por código, o cadastro e o acesso da professora. O Playwright conferiu o carregamento das artes, a ordem do teclado, o feedback de código inválido e a visibilidade das ações em 360 × 640.

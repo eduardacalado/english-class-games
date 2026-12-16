@@ -131,6 +131,15 @@ visualTest('student entry displays its artwork and keeps the access actions reac
   await accessCode.press('Enter');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(heading).toBeVisible();
+  await register.click();
+  await expect(page.getByRole('heading', { name: 'Register for your class' })).toBeVisible();
+  for (const [width, height, label] of [[360, 640, 'celular'], [1672, 941, 'desktop']]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.getByRole('button', { name: 'Save and join' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Back to sign in' })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({ path: testInfo.outputPath(`cadastro-${label}.png`), animations: 'disabled' });
+  }
 });
 
 visualTest('Arena synchronizes backpacks and preserves life and answers through The First Night', async ({ browser, classroomServer, address }, testInfo) => {
@@ -267,6 +276,8 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     const inventory = last.getByRole('dialog', { name: 'Backpack 3 · Exploration and Strategy' });
     for (const [index, question] of nightQuestions.entries()) {
       await expect(last.getByText('Question ' + (index + 1) + ' of 5')).toBeVisible();
+      await expect(last.locator('[data-scene="arena-night"] [data-filled]')).toHaveCount(5);
+      await expect(last.locator('[data-scene="arena-night"] [data-filled="true"]')).toHaveCount(index + 1);
       await expect(last.getByRole('img', { name: '5 of 7 lives' })).toBeVisible();
       if (question.id === longest.id) {
         const lastOption = last.getByRole('button', { name: question.options.D, exact: true });
@@ -350,7 +361,7 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
   }
 });
 
-visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ page: initialPage, browser, address }) => {
+visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ page: initialPage, browser, address }, testInfo) => {
   test.setTimeout(180_000);
   let page = initialPage;
   const extraContexts = [];
@@ -669,8 +680,15 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     await expect(quizStudent.getByRole('timer')).toHaveCount(0);
     await quizStudent.getByRole('button', { name: 'Start quiz' }).press('Enter');
     await expect(quizStudent.getByRole('timer')).toBeVisible();
-    await checkImage('[data-scene="sponsorship-quiz"] img', 'sponsorship-background', quizStudent);
+    await checkImage('[data-scene="sponsorship-quiz"] img', 'sponsorship-quiz-background', quizStudent);
     await expect(quizStudent.getByText('Question 1 of 7')).toBeVisible();
+    await expect(quizStudent.locator('[data-scene="sponsorship-quiz"] [data-filled]')).toHaveCount(7);
+    await expect(quizStudent.locator('[data-scene="sponsorship-quiz"] [data-filled="true"]')).toHaveCount(1);
+    for (const [width, height, label] of [[360, 800, 'celular'], [1672, 941, 'desktop']]) {
+      await quizStudent.setViewportSize({ width, height });
+      expect(await quizStudent.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await quizStudent.screenshot({ path: testInfo.outputPath(`patrocinio-${label}.png`), animations: 'disabled' });
+    }
     await quizStudent.getByRole('region', { name: 'Class story' }).getByRole('button').first().press('Enter');
     await expect(quizStudent.getByText('Question 2 of 7')).toBeVisible();
     for (let position = 2; position <= 7; position++) {

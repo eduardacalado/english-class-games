@@ -130,9 +130,6 @@ main.story-screen {
   .story-split .story-banner { max-height: 7rem; }
 }
 
-.enrollment-form { display: grid; gap: 1rem; max-width: 28rem; }
-.enrollment-form label { display: grid; gap: .35rem; }
-.enrollment-form .story-actions { margin-block-start: 0; }
 
 @media (orientation: landscape) and (max-height: 30rem) and (min-width: 34rem) {
   .room-content {

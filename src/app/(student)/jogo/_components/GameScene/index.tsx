@@ -1,4 +1,5 @@
 import sponsorshipBackground from '@/assets/sponsorship-background.png';
+import sponsorshipQuizBackground from '@/assets/sponsorship-quiz-background.webp';
 import arenaBackground from '@/assets/arena-background.png';
 import nightBackground from '@/assets/first-night-background.webp';
 import interviewBackground from '@/assets/interview-background.png';
@@ -76,14 +77,15 @@ export function GameScene({ scene, children }: {
   const sponsorship = scene === 'sponsorship-intro' || scene === 'sponsorship-quiz' || scene === 'sponsorship-result';
   const arena = scene.startsWith('arena-');
   const night = scene === 'arena-night' || scene === 'arena-complete';
-  const className = [styles.story, styles['story--' + scene], (training || interview || sponsorship || arena) && styles['story--training'],
+  const featuredQuiz = scene === 'sponsorship-quiz' || scene === 'arena-night';
+  const className = [styles.story, featuredQuiz && 'game-quiz-scene', styles['story--' + scene], (training || interview || sponsorship || arena) && styles['story--training'],
     reward && styles['story--ampert-reward'], night && styles['story--night']].filter(Boolean).join(' ');
   
   return <>
     {readOnly && <p className={styles['reading-mode']}>Read-only scene. <Link href={gamePath(student.scene)}>Return to current scene</Link></p>}
     <section className={className} aria-label="Class story" data-scene={scene}>
       {interview && <img className={styles['training-background']} src={interviewBackground.src} alt="" />}
-      {sponsorship && <img className={styles['training-background']} src={sponsorshipBackground.src} alt="" />}
+      {sponsorship && <img className={styles['training-background']} src={scene === 'sponsorship-quiz' ? sponsorshipQuizBackground.src : sponsorshipBackground.src} alt="" />}
       {arena && <img className={styles['training-background']} src={night ? nightBackground.src : arenaBackground.src} alt="" />}
       {training && <img className={styles['training-background']} src={trainingRoom.src} alt="" />}
       {children({ student, journey, profile, heading, next, advance, busy, readOnly })}
