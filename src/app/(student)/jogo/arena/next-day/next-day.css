@@ -1,0 +1,15 @@
+@keyframes next-day-reveal {
+  from { opacity: 0; scale: .94; filter: blur(6px); }
+  to { opacity: 1; scale: 1; filter: blur(0); }
+}
+@keyframes next-day-hit {
+  25% { translate: .3rem 0; filter: brightness(1.5) saturate(1.2); }
+  55% { translate: -.2rem 0; }
+}
+@keyframes next-day-question {
+  from { opacity: .65; translate: 0 .3rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes next-day-urgent {
+  50% { box-shadow: 0 0 0 .27rem #cb453f35; }
+}

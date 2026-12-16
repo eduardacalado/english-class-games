@@ -21,6 +21,7 @@ export const gameRoutes = {
   'arena-quiz': { path: 'arena/quiz', label: 'Cornucopia quiz' },
   'arena-result': { path: 'arena/result', label: 'Cornucopia result' },
   'arena-night': { path: 'arena/night', label: 'The First Night' },
+  'arena-next-day': { path: 'arena/next-day', label: 'The Next Day' },
   'arena-complete': { path: 'arena/complete', label: 'End of the game' },
   'interview-complete': { path: 'entrevista/concluida', label: 'Interview complete' },
 } satisfies Record<Scene, { path: string; label: string }>;

@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { arenaLife, arenaQuestionCount, backpackFor, backpackIds, cornucopiaOutcome, countdownMs, readyWindowMs } from '../domain/arena.mjs';
 import { nightQuestionCount, nightScene, resolveNight } from '../domain/first-night.mjs';
 import { drawQuestions } from '../domain/sponsorship.mjs';
+import { nextDayGame } from './next-day.mjs';
 
 const conflict = (error) => ({ error, status: 409 });
 
@@ -131,9 +132,9 @@ export function arenaGame({ store, bank, profileById, now = Date.now, randomInde
   function progressFor(id, district) {
     const entry = store.entry(id);
     if (!entry) return {};
-    const life = entry.night?.result?.life ?? arenaLife(entry.slow, entry.result);
+    const life = entry.nextDay?.life ?? entry.night?.result?.life ?? arenaLife(entry.slow, entry.result);
     const backpack = entry.backpackId ? backpackFor(entry.backpackId, district) : undefined;
-    return { life, ...(backpack && { backpack }) };
+    return { life, ...(backpack && { backpack }), ...(entry.nextDay?.outcome && { nextDayOutcome: entry.nextDay.outcome }) };
   }
 
   function nightState(entry) {
@@ -156,7 +157,7 @@ export function arenaGame({ store, bank, profileById, now = Date.now, randomInde
   function currentNight(id, entry) {
     if (!entry?.result) return;
     const scene = store.participant(id)?.scene;
-    if (scene === 'arena-night' || scene === 'arena-complete') return scene;
+    if (scene === 'arena-night' || scene === 'arena-next-day' || scene === 'arena-complete') return scene;
   }
 
   function nightEntry(id, roundId) {
@@ -226,11 +227,17 @@ export function arenaGame({ store, bank, profileById, now = Date.now, randomInde
     if (!entry) return conflict('Enter The First Night first.');
     const state = nightState(entry);
     if (state.phase !== 'transition' && state.phase !== 'result') return conflict('Finish The First Night first.');
-    store.move(id, 'arena-night', 'arena-complete');
-    return { scene: 'arena-complete' };
+    const scene = currentNight(id, entry);
+    if (state.life === 0) {
+      store.move(id, 'arena-night', 'arena-complete');
+      return { scene: 'arena-complete' };
+    }
+    if (scene === 'arena-complete' && entry.nextDay) return { scene };
+    if (scene !== 'arena-next-day') store.move(id, scene, 'arena-next-day');
+    return { scene: 'arena-next-day' };
   });
 
-  return { readArena: readStudent, enterArena, arenaPresence, startArenaRound, pickBackpack,
+  return { ...nextDayGame({ store, bank, now, randomIndex }), readArena: readStudent, enterArena, arenaPresence, startArenaRound, pickBackpack,
     startArenaQuiz, answerArenaQuiz, arenaClassStatus, progressFor, readNight, enterNight, chooseNight, answerNight, completeNight,
     sponsorshipGainFor: (id) => store.entry(id)?.night?.result?.sponsorshipGain ?? 0 };
 }

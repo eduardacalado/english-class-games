@@ -79,6 +79,14 @@ const visualTest = test.extend({
             db.close();
           }
         },
+        battleQuestions(participantId) {
+          const db = new Database(join(directory, 'test.sqlite'), { readonly: true });
+          try {
+            return JSON.parse(db.prepare('SELECT next_day FROM arena_entries WHERE participant_id = ?').pluck().get(participantId)).rounds.at(-1).questions;
+          } finally {
+            db.close();
+          }
+        },
         expireSession(token) {
           const db = new Database(join(directory, 'test.sqlite'));
           try {
@@ -129,7 +137,7 @@ visualTest('student entry displays its artwork and keeps the access actions reac
   }
   await accessCode.fill('INVALID');
   await accessCode.press('Enter');
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Join your class' }).getByRole('alert')).toHaveText('Invalid access code.');
   await expect(heading).toBeVisible();
   await register.click();
   await expect(page.getByRole('heading', { name: 'Register for your class' })).toBeVisible();
@@ -313,11 +321,62 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(last.getByText('−2 Lives')).toBeVisible();
     await expect(last.getByRole('img', { name: '3 of 7 lives' })).toBeVisible();
     await continueButton.tap();
-    await expect(last.getByRole('heading', { name: 'End of the game' })).toBeVisible();
+    await expect(last.getByRole('heading', { name: 'The Next Day' })).toBeVisible();
     await last.goBack();
     await expect(last.getByText('−2 Lives')).toBeVisible();
     await expect(last.getByRole('img', { name: '3 of 7 lives' })).toBeVisible();
     await expect(continueButton).toHaveCount(0);
+
+    async function enterBattle(student, life) {
+      const combatants = student.getByRole('complementary', { name: 'Combatants' });
+      await expect(student.getByRole('heading', { name: 'The Next Day' })).toBeVisible();
+      await expect(combatants.getByRole('progressbar').first()).toHaveAttribute('value', String(life));
+      await student.getByRole('button', { name: 'Continue', exact: true }).click();
+      await expect(student.getByText('A MUTT is approaching...')).toBeVisible();
+      await expect(student.getByText(/You are facing:/)).toBeVisible();
+      const opponent = await student.getByText(/You are facing:/).innerText();
+      await student.reload();
+      await expect(student.getByText(opponent, { exact: true })).toBeVisible();
+      await expect(combatants.getByRole('progressbar').nth(1)).toHaveAttribute('value', '7');
+      await expect.poll(() => combatants.locator('img').last().evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+      await student.getByRole('button', { name: 'Start combat' }).click();
+    }
+
+    async function answerBattleRound(student, participantId, { wrongFirst = false, from = 0 } = {}) {
+      await expect(student.getByText(`Question ${from + 1} of 3`, { exact: true })).toBeVisible();
+      const questions = classroomServer.battleQuestions(participantId);
+      for (const [index, { options, correctOption }] of questions.entries()) {
+        if (index < from) continue;
+        const option = wrongFirst && index === 0 ? Object.keys(options).find((key) => key !== correctOption) : correctOption;
+        await expect(student.getByText(`Question ${index + 1} of 3`, { exact: true })).toBeVisible();
+        await student.getByRole('region', { name: 'Class story' }).getByRole('button', { name: options[option], exact: true }).click();
+      }
+    }
+
+    await last.goto('/jogo/arena/next-day');
+    await enterBattle(last, 3);
+    await expect(last.getByRole('timer')).toContainText('10 seconds remaining');
+    const finalAnswer = await last.getByRole('region', { name: 'Class story' }).getByRole('button').last().boundingBox();
+    const battleBackpack = await last.getByRole('button', { name: 'Backpack', exact: true }).boundingBox();
+    expect(battleBackpack.y).toBeGreaterThanOrEqual(finalAnswer.y + finalAnswer.height);
+    await last.screenshot({ path: testInfo.outputPath('next-day-mobile.png'), fullPage: true, animations: 'disabled' });
+    expect(await last.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await expect(last.getByText('Question 2 of 3', { exact: true })).toBeVisible({ timeout: 14_000 });
+    await expect(last.getByText('Time expired')).toBeVisible();
+    await answerBattleRound(last, lastParticipant.id, { from: 1 });
+    await expect(last.getByText('The MUTT attacks you! You lose 1 health point.')).toBeVisible();
+    await expect(last.getByRole('img', { name: '2 of 7 lives' })).toBeVisible();
+
+    for (const lives of [1, 0]) {
+      await last.getByRole('button', { name: 'Next round' }).click();
+      await answerBattleRound(last, lastParticipant.id, { wrongFirst: true });
+      await expect(last.getByRole('img', { name: `${lives} of 7 lives` })).toBeVisible();
+    }
+    await expect(last.getByText(/You have been eliminated/)).toBeVisible();
+    await expect(last.getByRole('timer')).toHaveCount(0);
+    await expect(last.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0);
+    await last.reload();
+    await expect(last.getByText(/You have been eliminated/)).toBeVisible();
 
     async function finishCornucopia(student, participant, score) {
       const arena = await (await student.request.get('/api/student/arena')).json();
@@ -338,7 +397,24 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(first.getByText('You made it out safely. Night falls.')).toBeVisible();
     await expect(first.getByRole('img', { name: '7 of 7 lives' })).toBeVisible();
     await first.getByRole('button', { name: 'Continue' }).click();
+    await first.setViewportSize({ width: 1440, height: 900 });
+    await enterBattle(first, 7);
+    await expect(first.getByText('Question 1 of 3', { exact: true })).toBeVisible();
+    await first.screenshot({ path: testInfo.outputPath('next-day-desktop.png'), fullPage: true, animations: 'disabled' });
+    expect(await first.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
+    await first.reload();
+    await expect(first.getByText('Question 1 of 3', { exact: true })).toBeVisible();
+    for (let round = 1; round <= 7; round++) {
+      await answerBattleRound(first, firstParticipant.id);
+      await expect(first.getByText('Successful attack! The MUTT loses 1 health point.')).toBeVisible();
+      await expect(first.getByRole('complementary', { name: 'Combatants' }).getByRole('progressbar').nth(1)).toHaveAttribute('value', String(7 - round));
+      if (round < 7) await first.getByRole('button', { name: 'Next round' }).click();
+    }
+    await expect(first.getByRole('heading', { name: 'You did it!' })).toBeVisible();
+    await expect(first.getByRole('timer')).toHaveCount(0);
+    await first.getByRole('button', { name: 'Continue' }).click();
     await expect(first.getByRole('heading', { name: 'End of the game' })).toBeVisible();
+    await expect(first.getByRole('img', { name: '7 of 7 lives' })).toBeVisible();
 
     const secondParticipant = classroom.participants.find(({ name }) => name === 'Second tribute');
     await second.setViewportSize(nightViewports[0]);

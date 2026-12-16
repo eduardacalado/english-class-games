@@ -1,9 +1,9 @@
 # Retomada do projeto
 
-Retomar em: etapas/11-arena.md
-Estado: Arena e The First Night concluídas até o encerramento do jogo.
-Última evidência: build de produção, checagem de tipos, 93 testes Jest em 15 suítes e três cenários Playwright no Chrome passaram. A primeira noite foi inspecionada em 360 × 800 e 1366 × 768.
-Próxima ação concreta: validar a Arena e a primeira noite com dois ou três celulares físicos na rede usada em aula.
+Retomar em: etapas/12-the-next-day.md
+Estado: The Next Day implementado, com vitória ou eliminação após o combate individual.
+Última evidência: build de produção, 100 testes Jest em 16 suítes e cinco cenários Playwright executados no Chrome.
+Próxima ação concreta: validar a Arena, a primeira noite e o combate com dois ou três celulares físicos na rede usada em aula.
 
 | Etapa | Estado |
 |---|---|
@@ -17,7 +17,14 @@ Próxima ação concreta: validar a Arena e a primeira noite com dois ou três c
 | 08 Artes e mobile | Concluída |
 | 09 Entrega de aula | Aceite no celular físico via ngrok confirmado na etapa 10. |
 | 10 Migração para Next.js | Concluída. |
-| 11 The Arena e The First Night | Concluídas até o encerramento. |
+| 11 The Arena e The First Night | Concluídas. |
+| 12 The Next Day | Combate e retomada implementados. |
+
+## The Next Day
+
+- `/jogo/arena/next-day` liga a Primeira Noite à introdução, à revelação, ao combate e aos finais. A navegação de vitória retorna ao encerramento existente. A arte e os prompts estão descritos na [etapa 12](etapas/12-the-next-day.md).
+- As regras de rodada ficam em `src/server/domain/next-day.mjs`. `src/server/application/next-day.mjs` usa a transação imediata da Arena para salvar respostas, prazos absolutos, dano e resultado no SQLite. As perguntas vêm de `english-review.json`.
+- Os testes unitários e HTTP cobrem sorteio, danos, expiração, retomada após reinício, vitória e limpeza de progresso. O Playwright cobre vitória, derrota, expiração real do cronômetro e retomada no navegador. As capturas em 1440 × 900 e 360 × 800 foram inspecionadas, incluindo a posição da mochila em relação às alternativas no celular. O projeto está sem script de lint.
 
 ## Redesign do cadastro e dos quizzes
 

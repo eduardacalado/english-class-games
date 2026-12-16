@@ -239,14 +239,14 @@ test('runs isolated Arena rounds and resumes a private quiz after a server resta
 
   expect(await first(nightPath + '/enter', 200, quizStart)).toMatchObject({ phase: 'transition', scene: 'safe', life: 7 });
   await first(nightPath + '/choice', 409, { ...quizStart, choice: 'accept' });
-  expect(await first(nightPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
+  expect(await first(nightPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-next-day' });
   expect(await third(nightPath + '/enter', 200, quizStart)).toMatchObject({ phase: 'decision', scene: 'major', life: 5 });
   await answerNight(third, main.participants[2].id, room.roundId, true, 5, 5,
     { life: 6, lifeChange: 1, sponsorshipGain: 1 }, true);
   expect(await third('/session', 200)).toMatchObject({ scene: 'arena-night', life: 6, sponsorship: 1 });
-  expect(await first('/session', 200)).toMatchObject({ scene: 'arena-complete', life: 7 });
-  expect(await third(nightPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
-  expect(await third(nightPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
+  expect(await first('/session', 200)).toMatchObject({ scene: 'arena-next-day', life: 7 });
+  expect(await third(nightPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-next-day' });
+  expect(await third(nightPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-next-day' });
   expect(await third(nightPath, 200)).toMatchObject({ phase: 'result', life: 6, sponsorshipGain: 1 });
 
   const otherRound = { roundId: otherRoom.roundId };
@@ -273,9 +273,70 @@ test('runs isolated Arena rounds and resumes a private quiz after a server resta
   await second(nightPath + '/continue', 200, quizStart);
   expect(await second('/session', 200)).toMatchObject({ scene: 'arena-complete', life: 0 });
 
+  const nextDayPath = arenaPath + '/next-day';
+  await second(nextDayPath + '/reveal', 409, quizStart);
+  expect(await first(nextDayPath, 200)).toMatchObject({ phase: 'intro', life: 7 });
+  expect(await third(nextDayPath, 200)).toMatchObject({ phase: 'intro', life: 6 });
+  const firstReveal = await first(nextDayPath + '/reveal', 200, quizStart);
+  expect(firstReveal.phase).toBe('reveal');
+  expect(await third(nextDayPath, 200)).toMatchObject({ phase: 'intro' });
+  await third(nextDayPath + '/reveal', 200, quizStart);
+  await delay(1_550);
+  const revealed = await third(nextDayPath, 200);
+  const firstReady = await first(nextDayPath, 200);
+  expect(['squirrels', 'pink-birds', 'porcupine']).toContain(revealed.mutt);
+  expect(revealed).toMatchObject({ phase: 'ready', life: 6, muttLife: 7 });
+  expect(await first(nextDayPath + '/reveal', 200, quizStart)).toEqual(firstReady);
+  expect(await third(nextDayPath + '/reveal', 200, quizStart)).toEqual(revealed);
+
+  function storedBattle(participantId) {
+    const connection = openDatabase(database);
+    try {
+      return JSON.parse(connection.prepare('SELECT next_day FROM arena_entries WHERE participant_id = ?').pluck().get(participantId));
+    } finally {
+      connection.close();
+    }
+  }
+
+  const used = new Set();
+  for (let round = 1; round <= 7; round++) {
+    const payload = { ...quizStart, round };
+    const question = await third(nextDayPath + '/round', 200, payload);
+    const saved = storedBattle(main.participants[2].id).rounds.at(-1);
+    expect(question).toMatchObject({ phase: 'question', position: 1, round });
+    expect(question.remainingMs).toBeGreaterThan(0);
+    expect(question.remainingMs).toBeLessThanOrEqual(10_000);
+    expect(question).not.toHaveProperty('correctOption');
+    if (round === 1) {
+      await server.stop();
+      server = await startServer(database);
+      expect(await third(nextDayPath, 200)).toMatchObject({ position: 1, question: question.question, mutt: revealed.mutt });
+      expect(storedBattle(main.participants[2].id).rounds.at(-1).deadline).toBe(saved.deadline);
+    }
+    for (const [index, { id, correctOption }] of saved.questions.entries()) {
+      expect(used.has(id)).toBe(false);
+      used.add(id);
+      const answer = { ...payload, position: index + 1, option: correctOption };
+      const scored = await third(nextDayPath + '/answer', 200, answer);
+      if (index < 2) expect(scored).toMatchObject({ position: index + 2, muttLife: 8 - round });
+      else {
+        expect(scored).toMatchObject({ muttLife: 7 - round, life: 6, attack: 'tribute' });
+        expect(await third(nextDayPath + '/answer', 200, answer)).toEqual(scored);
+        expect(scored.phase).toBe(round === 7 ? 'finished' : 'round-result');
+      }
+    }
+  }
+
+  expect(await third(nextDayPath, 200)).toMatchObject({ outcome: 'victory', life: 6 });
+  expect(await third(nextDayPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
+  expect(await third(nextDayPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
+
+  await first(nextDayPath + '/round', 200, { ...quizStart, round: 1 });
+  expect(storedBattle(main.participants[0].id)).toMatchObject({ life: 7, muttLife: 7, mutt: firstReady.mutt });
   await teacher(firstProgress, 204, undefined, 'DELETE');
   expect(await first('/session', 200)).toMatchObject({ scene: 'intro' });
-  expect(await third('/session', 200)).toMatchObject({ scene: 'arena-complete', life: 6, sponsorship: 1 });
+  await first(nextDayPath, 409);
+  expect(await third('/session', 200)).toMatchObject({ scene: 'arena-complete', life: 6, sponsorship: 1, nextDayOutcome: 'victory' });
   expect(await third(arenaPath, 200)).toMatchObject({ phase: 'result', life: 5 });
 });
 

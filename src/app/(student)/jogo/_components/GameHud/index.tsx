@@ -31,11 +31,16 @@ export function LifeHearts({ life, featuredQuiz }: { life: number; featuredQuiz:
   </div>;
 }
 
-export function BackpackPanel({ backpack, featuredQuiz }: { backpack?: Backpack; featuredQuiz: boolean }) {
+export function BackpackPanel({ backpack, featuredQuiz, inFlowOnMobile = false }: {
+  backpack?: Backpack;
+  featuredQuiz: boolean;
+  inFlowOnMobile?: boolean;
+}) {
   const titleId = useId();
   const { dialog, trigger, showBackpack, closeBackpack, restoreFocus } = useBackpackPanel();
+  const dockPosition = inFlowOnMobile ? 'relative bg-[#081114] sm:fixed sm:bg-transparent' : 'fixed';
   const dockClass = featuredQuiz
-    ? 'pointer-events-none fixed inset-x-0 bottom-0 z-2 px-[clamp(.8rem,2.35vw,2.5rem)] pb-[max(.75rem,env(safe-area-inset-bottom))] sm:pb-[clamp(1.2rem,3.6vh,2.2rem)]'
+    ? `pointer-events-none inset-x-0 bottom-0 z-2 px-[clamp(.8rem,2.35vw,2.5rem)] pb-[max(.75rem,env(safe-area-inset-bottom))] sm:pb-[clamp(1.2rem,3.6vh,2.2rem)] ${dockPosition}`
     : styles.dock;
   const triggerClass = featuredQuiz
     ? 'game-quiz-backpack pointer-events-auto relative isolate gap-2.5 rounded-none! border-0! bg-transparent! px-4! font-serif! text-lg! text-[#f7c36c]! sm:text-xl!'

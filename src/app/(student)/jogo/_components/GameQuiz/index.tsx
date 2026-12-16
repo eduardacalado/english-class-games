@@ -24,14 +24,18 @@ export function QuizProgress({ position, questionCount, seconds }: {
   </div>;
 }
 
-export function QuizAnswers({ options, disabled, onAnswer }: {
+export function QuizAnswers({ options, disabled, onAnswer, compact = false }: {
   options: Record<string, string>;
   disabled: boolean;
   onAnswer: (option: string) => void;
+  compact?: boolean;
 }) {
+  const optionSize = compact
+    ? 'text-lg! sm:text-[clamp(1.05rem,3.3vh,1.85rem)]!'
+    : 'text-[clamp(1.05rem,3.3vh,1.85rem)]!';
   return <ul className="m-0 grid list-none gap-[clamp(.45rem,1.35vh,.85rem)] p-0">
     {Object.entries(options).map(([option, label], index) => <li key={option}>
-      <Button variant="secondary" className="game-quiz-answer relative isolate w-full justify-start! gap-3 rounded-none! border-0! bg-transparent! px-3! py-[clamp(.48rem,1.3vh,.85rem)]! text-start text-[clamp(1.05rem,3.3vh,1.85rem)]! leading-[1.25]! text-[#f6efe3]! [font-family:Georgia,serif]! sm:gap-5 sm:px-5!" disabled={disabled}
+      <Button variant="secondary" className={`game-quiz-answer relative isolate w-full justify-start! gap-3 rounded-none! border-0! bg-transparent! px-3! py-[clamp(.48rem,1.3vh,.85rem)]! text-start leading-[1.25]! text-[#f6efe3]! [font-family:Georgia,serif]! sm:gap-5 sm:px-5! ${optionSize}`} disabled={disabled}
         onClick={() => onAnswer(option)}>
         <span aria-hidden="true" className="w-8 shrink-0 border-0 border-e border-solid border-[#c9934c] pe-2 text-center font-bold text-[#f7c36c] sm:w-14 sm:pe-3">{String.fromCharCode(65 + index)}</span>
         <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>

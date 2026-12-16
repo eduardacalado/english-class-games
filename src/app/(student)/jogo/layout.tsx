@@ -15,7 +15,8 @@ import './game-quiz.css';
 export default function Layout({ children }: { children: ReactNode }) {
   const game = useGameSession();
   const pathname = usePathname();
-  const featuredQuiz = pathname === gamePath('sponsorship-quiz') || pathname === gamePath('arena-night');
+  const nextDay = pathname === gamePath('arena-next-day');
+  const featuredQuiz = pathname === gamePath('sponsorship-quiz') || pathname === gamePath('arena-night') || nextDay;
   const headerClass = featuredQuiz
     ? 'game-quiz-hud sticky top-0 z-3 isolate mx-1.5 my-1 grid min-h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 px-2 text-[#f5c670] sm:gap-4 sm:px-5 lg:min-h-16 lg:px-8'
     : styles['game-header'];
@@ -62,7 +63,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       {children}
       {studentOffline && <p role="status">Connection interrupted. Showing your last saved progress.</p>}
       {error && <Alert>{error}</Alert>}
-      <BackpackPanel backpack={student.backpack} featuredQuiz={featuredQuiz} />
+      <BackpackPanel backpack={student.backpack} featuredQuiz={featuredQuiz} inFlowOnMobile={nextDay} />
     </main>
   </GameContext.Provider>;
 }

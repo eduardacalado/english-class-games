@@ -6,7 +6,7 @@
 2. Cada aluno reserva uma mochila. A primeira reserva confirmada para uma opção vence. A última escolha fecha a rodada, leva todos ao inventário e desconta 1 Life do último aluno. Se alguém desconectar, pode retomar a escolha com seu código individual.
 3. O inventário revela a mochila e inclui **Sunflower shaped bombs (3)** para o Distrito 9. O quiz individual sorteia dez questões do banco do Patrocínio. De 8 a 10 acertos, o aluno conserva a vida que tinha ao iniciar o quiz. De 0 a 7, perde 1 Life na fuga. O resultado guarda o dano da fuga e o dano da disputa pela mochila.
 4. **Continue** no resultado abre **The First Night**. Quando o registro confirma que o aluno não sofreu dano, a transição é segura. Com perda de 1 Life e mochila 2, o aluno pode usar bandagens e antisséptico. Com perda de 2 Life e mochila 1 ou 3, pode pedir um presente de patrocinador. As combinações restantes e os resultados antigos sem histórico têm transição neutra.
-5. Nas cenas de ferimento, aceitar ou recusar leva a cinco questões. O resultado aplica vida e patrocínio uma única vez, após a última resposta. **Continue** abre o encerramento, com indicação de eliminação se a vida chegou a zero.
+5. Nas cenas de ferimento, aceitar ou recusar leva a cinco questões. O resultado aplica vida e patrocínio uma única vez, após a última resposta. **Continue** leva os sobreviventes a [The Next Day](12-the-next-day.md). Com zero pontos de vida, abre o encerramento com a indicação de eliminação.
 6. Sete corações mostram a vida durante a partida. **Backpack** consulta os itens reais e pode ser fechado pelo botão, com Escape ou por toque fora.
 
 ## Operação e retomada

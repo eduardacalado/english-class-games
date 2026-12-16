@@ -4,7 +4,7 @@ export type StationId = typeof stationIds[number];
 
 export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
   | 'ampert' | 'ampert-pause' | 'training-pause' | 'interview' | 'interview-complete' | 'sponsorship-intro' | 'sponsorship-quiz' | 'sponsorship-result'
-  | 'arena-room' | 'arena-backpack' | 'arena-quiz' | 'arena-result' | 'arena-night' | 'arena-complete';
+  | 'arena-room' | 'arena-backpack' | 'arena-quiz' | 'arena-result' | 'arena-night' | 'arena-next-day' | 'arena-complete';
 export type AmpertChoice = 'accept' | 'decline';
 export type StoryAction = { station: StationId; action: 'open' | 'leave' }
   | { ampertChoice: AmpertChoice } | { interviewPosition: number };
@@ -23,6 +23,7 @@ export type StudentSession = {
   sponsorship?: number;
   life?: number;
   backpack?: Backpack;
+  nextDayOutcome?: NextDayOutcome;
 };
 
 export type Review = {
@@ -117,4 +118,24 @@ export type NightState = {
   { phase: 'transition' | 'decision' } |
   { phase: 'quiz'; position: number; question: string; options: Record<string, string>; previousCorrect?: boolean } |
   { phase: 'result'; choice: NightChoice; message: string; correct: number; lifeChange: number; sponsorshipGain: number }
+);
+
+export type NextDayOutcome = 'victory' | 'defeat';
+type MuttId = 'squirrels' | 'pink-birds' | 'porcupine';
+type RoundAnswer = 'pending' | 'correct' | 'incorrect' | 'timeout';
+type BattleAttack = 'tribute' | 'mutt';
+type BattleProgress = { round: number; progress: RoundAnswer[] };
+type RevealedBattle = { mutt: MuttId; muttLife: number };
+
+export type NextDayState = { roundId: number; life: number } & (
+  { phase: 'intro' } |
+  { phase: 'reveal'; remainingMs: number } |
+  (RevealedBattle & (
+    { phase: 'ready' } |
+    (BattleProgress & (
+      { phase: 'question'; position: number; question: string; options: Record<string, string>; remainingMs: number } |
+      { phase: 'round-result'; attack: BattleAttack } |
+      { phase: 'finished'; attack: BattleAttack; outcome: NextDayOutcome }
+    ))
+  ))
 );

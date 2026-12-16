@@ -77,7 +77,9 @@ export function GameScene({ scene, children }: {
   const sponsorship = scene === 'sponsorship-intro' || scene === 'sponsorship-quiz' || scene === 'sponsorship-result';
   const arena = scene.startsWith('arena-');
   const night = scene === 'arena-night' || scene === 'arena-complete';
-  const featuredQuiz = scene === 'sponsorship-quiz' || scene === 'arena-night';
+  const nextDay = scene === 'arena-next-day';
+  const featuredQuiz = scene === 'sponsorship-quiz' || scene === 'arena-night' || nextDay;
+  const arenaBackgroundSource = nextDay ? '/next-day/dawn.webp' : (night ? nightBackground.src : arenaBackground.src);
   const className = [styles.story, featuredQuiz && 'game-quiz-scene', styles['story--' + scene], (training || interview || sponsorship || arena) && styles['story--training'],
     reward && styles['story--ampert-reward'], night && styles['story--night']].filter(Boolean).join(' ');
   
@@ -86,7 +88,7 @@ export function GameScene({ scene, children }: {
     <section className={className} aria-label="Class story" data-scene={scene}>
       {interview && <img className={styles['training-background']} src={interviewBackground.src} alt="" />}
       {sponsorship && <img className={styles['training-background']} src={scene === 'sponsorship-quiz' ? sponsorshipQuizBackground.src : sponsorshipBackground.src} alt="" />}
-      {arena && <img className={styles['training-background']} src={night ? nightBackground.src : arenaBackground.src} alt="" />}
+      {arena && <img className={styles['training-background']} src={arenaBackgroundSource} alt="" />}
       {training && <img className={styles['training-background']} src={trainingRoom.src} alt="" />}
       {children({ student, journey, profile, heading, next, advance, busy, readOnly })}
     </section>

@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId, SponsorshipState, StudentJourney, ArenaState, BackpackId, NightChoice, NightState } from './contracts';
+import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId, SponsorshipState, StudentJourney, ArenaState, BackpackId, NightChoice, NightState, NextDayState } from './contracts';
 
 const classPath = (id: number) => '/admin/classes/' + id;
 const stationPath = (station: StationId) => '/student/' + station;
@@ -55,4 +55,14 @@ export const chooseFirstNight = (roundId: number, choice: NightChoice) =>
 export const answerFirstNight = (roundId: number, position: number, option: string) =>
   api<NightState>(nightPath + '/answer', { roundId, position, option });
 export const completeFirstNight = (roundId: number) =>
-  api<{ scene: 'arena-complete' }>(nightPath + '/continue', { roundId });
+  api<{ scene: 'arena-next-day' | 'arena-complete' }>(nightPath + '/continue', { roundId });
+
+const nextDayPath = arenaPath + '/next-day';
+export const getNextDay = () => api<NextDayState>(nextDayPath);
+export const revealMutt = (roundId: number) => api<NextDayState>(nextDayPath + '/reveal', { roundId });
+export const startMuttRound = (roundId: number, round: number) =>
+  api<NextDayState>(nextDayPath + '/round', { roundId, round });
+export const answerMuttQuestion = (roundId: number, round: number, position: number, option: string) =>
+  api<NextDayState>(nextDayPath + '/answer', { roundId, round, position, option });
+export const completeNextDay = (roundId: number) =>
+  api<{ scene: 'arena-complete' }>(nextDayPath + '/continue', { roundId });

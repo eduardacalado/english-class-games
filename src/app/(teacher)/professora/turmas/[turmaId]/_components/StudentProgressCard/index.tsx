@@ -17,7 +17,7 @@ const sceneLabels = {
   'sponsorship-quiz': 'Quiz de patrocínio', 'sponsorship-result': 'Resultado de patrocínio',
   'arena-room': 'Sala da Arena', 'arena-backpack': 'Mochila da Arena',
   'arena-quiz': 'Quiz da Cornucópia', 'arena-result': 'Resultado da Cornucópia',
-  'arena-night': 'Primeira noite', 'arena-complete': 'Fim do jogo',
+  'arena-night': 'Primeira noite', 'arena-next-day': 'Dia seguinte', 'arena-complete': 'Fim do jogo',
   'ampert-pause': 'Pausa após o convite', 'training-pause': 'Pausa após o treino',
 };
 const statusLabels = {
