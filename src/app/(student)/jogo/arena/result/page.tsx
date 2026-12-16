@@ -2,6 +2,7 @@
 
 import { Alert, Button } from '@/components/ui';
 import { enterFirstNight } from '@/http/operations';
+import { LifeChange } from '../../_components/GameHud';
 import { GameScene } from '../../_components/GameScene';
 import { gamePath } from '../../_components/gameRoutes';
 import { useArena } from '../useArena';
@@ -15,6 +16,7 @@ function ArenaResult({ readOnly }: { readOnly: boolean }) {
 
   if (loadError) return <><Alert>{loadError}</Alert><Button onClick={refresh}>Retry</Button></>;
   if (arena?.phase !== 'result') return <p role="status">Loading…</p>;
+  const escapeDamage = arena.damage?.escape ?? Number(!arena.escapedSafely);
 
   async function enterNight(roundId: number) {
     if (entering.current) return;
@@ -32,7 +34,10 @@ function ArenaResult({ readOnly }: { readOnly: boolean }) {
   }
 
   return <>
-    <p role="status">{arena.escapedSafely ? 'You got out of the cornucopia safely' : 'Someone hit you while you ran. -1 life'}</p>
+    <p role="status">
+      {arena.escapedSafely ? 'You got out of the cornucopia safely' : 'Someone hit you while you ran.'}
+      {escapeDamage > 0 && <> <LifeChange change={-escapeDamage} /></>}
+    </p>
     <dl><dt>Correct answers</dt><dd>{arena.correct} / 10</dd><dt>Life</dt><dd>{arena.life}</dd></dl>
     {error && <Alert>{error}</Alert>}
     {!readOnly && <Button disabled={busy} onClick={() => void enterNight(arena.roundId)}>Continue</Button>}

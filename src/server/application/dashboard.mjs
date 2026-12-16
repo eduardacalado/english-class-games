@@ -9,6 +9,8 @@ export function dashboardQueries({ classrooms, stations, profileById, stationPro
       ...classroom,
       arena: arena.arenaClassStatus(id),
       participants: classroom.participants.map((participant) => {
+        const { district, station: currentStation } = profileById.get(participant.profileId);
+        const { life } = arena.progressFor(participant.id, district);
         const { combat, camouflage } = stationProgress({ profileId: participant.profileId, participant_id: participant.id });
         const attributes = [...baseAttributes[participant.profileId]];
         attributes[2] = combat;
@@ -16,7 +18,7 @@ export function dashboardQueries({ classrooms, stations, profileById, stationPro
         const sponsorship = sponsorshipFor(participant.id);
         if (sponsorship !== undefined) attributes.push(sponsorship);
         const encounters = [...stations.values()].flatMap((station) => {
-          const available = station.id === profileById.get(participant.profileId).station;
+          const available = station.id === currentStation;
           const history = station.history(participant.id);
           return available || history.length ? [{
             station: station.id, available, ...station.state(participant.id), history,
@@ -24,7 +26,8 @@ export function dashboardQueries({ classrooms, stations, profileById, stationPro
         });
         return {
           ...participant,
-          district: profileById.get(participant.profileId).district,
+          district,
+          life,
           attributes,
           encounters,
           reopenablePhase: classrooms.reopenablePhase(participant.id, Number(id)),

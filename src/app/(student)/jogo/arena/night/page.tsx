@@ -5,18 +5,12 @@ import { Alert, Button } from '@/components/ui';
 import type { NightChoice } from '@/http/contracts';
 import { answerFirstNight, chooseFirstNight, completeFirstNight } from '@/http/operations';
 import { GameScene } from '../../_components/GameScene';
+import { LifeChange } from '../../_components/GameHud';
 import { gamePath } from '../../_components/gameRoutes';
 import { QuizAnswers, QuizProgress, quizCardClass } from '../../_components/GameQuiz';
 import { useFirstNight } from './useFirstNight';
 
 const nightOptionClass = 'w-full justify-start! border-[#ac7943]! bg-[#141b1a]! text-start text-[#f4e7d1]! aria-pressed:border-[#f4c67b]! aria-pressed:bg-[#483420]!';
-
-function lifeEffect(life: number) {
-  const sign = life > 0 ? '+' : '−';
-  const amount = Math.abs(life);
-  const unit = amount === 1 ? 'Life' : 'Lives';
-  return `${sign}${amount} ${unit}`;
-}
 
 function FirstNight({ readOnly }: { readOnly: boolean }) {
   const { night, busy, error, submit, refresh } = useFirstNight();
@@ -82,9 +76,9 @@ function FirstNight({ readOnly }: { readOnly: boolean }) {
     {night?.phase === 'result' && <>
       <p className="font-semibold text-[#f4c67b]">Correct answers · {night.correct} / 5</p>
       <h2 className="m-0 text-[clamp(1.15rem,2.4vw,1.8rem)] leading-snug text-[#f4e7d1]" ref={stageHeading} tabIndex={-1}>{night.message}</h2>
-      {(night.lifeChange !== 0 || night.sponsorshipGain > 0) && <ul className="m-0 flex list-none flex-wrap gap-2 p-0 [&>li]:rounded-sm [&>li]:border [&>li]:border-solid [&>li]:border-current [&>li]:px-2.5 [&>li]:py-1 [&>li]:font-bold [&>li[data-effect=gain]]:text-[#c5edd2] [&>li[data-effect=loss]]:text-[#ffc6c6]">
-        {night.lifeChange !== 0 && <li data-effect={night.lifeChange < 0 ? 'loss' : 'gain'}>{lifeEffect(night.lifeChange)}</li>}
-        {night.sponsorshipGain > 0 && <li data-effect="gain">+{night.sponsorshipGain} Sponsorship</li>}
+      {(night.lifeChange !== 0 || night.sponsorshipGain > 0) && <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-live="polite">
+        {night.lifeChange !== 0 && <li><LifeChange change={night.lifeChange} /></li>}
+        {night.sponsorshipGain > 0 && <li className="rounded-sm border border-solid border-current px-2 py-0.5 font-bold text-[#c5edd2]">+{night.sponsorshipGain} Sponsorship</li>}
       </ul>}
       {eliminated && <p role="status">You have been eliminated.</p>}
       {!readOnly && <Button disabled={controlsDisabled} onClick={() => void continueGame(night.roundId)}>Continue</Button>}

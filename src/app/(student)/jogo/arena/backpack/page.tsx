@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { Alert, Button } from '@/components/ui';
 import { startArenaQuiz } from '@/http/operations';
+import { LifeChange } from '../../_components/GameHud';
 import { GameScene } from '../../_components/GameScene';
 import { gamePath } from '../../_components/gameRoutes';
 import { useArena } from '../useArena';
@@ -21,7 +22,7 @@ function Backpack({ readOnly }: { readOnly: boolean }) {
     {actionError && <Alert>{actionError}</Alert>}
     {!arena && !loadError && <p role="status">Loading…</p>}
     {arena && arena.phase !== 'room' && <>
-      {arena.slow && <Alert>Too slow, they hit you! -1 life</Alert>}
+      {arena.slow && <p role="status">Too slow, they hit you! <LifeChange change={-1} /></p>}
       <h2>Backpack {arena.backpack.id} · {arena.backpack.name}</h2>
       <ul>{arena.backpack.items.map((item) => <li key={item}>{item}</li>)}</ul>
       {!readOnly && arena.phase === 'backpack' &&

@@ -22,7 +22,7 @@ export const getDashboard = (id: number) => api<Dashboard>(classPath(id) + '/das
 export const clearStudentProgress = (classId: number, studentId: number) =>
   api(classPath(classId) + '/participants/' + studentId + '/progress', undefined, 'DELETE');
 export const reopenLatestStudentPhase = (classId: number, studentId: number) =>
-  api<{ phase: 'training' | 'interview' | 'sponsorship'; scene: Scene }>(
+  api<{ phase: NonNullable<Dashboard['participants'][number]['reopenablePhase']>; scene: Scene }>(
     classPath(classId) + '/participants/' + studentId + '/reopen-latest-phase', {}, 'POST',
   );
 export const reviewAttempt = (classId: number, station: StationId, id: number, action: ReviewAction) =>

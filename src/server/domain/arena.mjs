@@ -22,7 +22,7 @@ export const backpackIds = [1, 2, 3];
 
 export function backpackFor(backpackId, district) {
   const { name, items } = backpacks[backpackId];
-  const inventory = district === 9 ? [...items, 'Sunflower shaped bombs (3)'] : items;
+  const inventory = district === 9 ? [...items, '1 sunflower-shaped bomb'] : items;
   return { id: backpackId, name, items: inventory };
 }
 

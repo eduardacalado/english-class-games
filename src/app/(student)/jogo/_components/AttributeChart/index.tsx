@@ -1,13 +1,20 @@
 import { attributeLabels } from '@/content/profiles';
 import { styles } from './style';
 
-export function AttributeChart({ values }: { values: readonly number[] }) {
+export function AttributeChart({ values, life, sponsorship }: {
+  values: readonly number[];
+  life?: number;
+  sponsorship?: number;
+}) {
   const maximum = Math.max(3, ...values);
- 
- 
- return <ul className={styles['attributes']} aria-label="Training attributes">
-    {attributeLabels.map((label, index) => {
-      const value = values[index];
+  const attributes: { label: string; value: number; maximum: number }[] =
+    attributeLabels.map((label, index) => ({ label, value: values[index], maximum }));
+  if (life !== undefined) attributes.unshift({ label: 'Life', value: life, maximum: 7 });
+  if (sponsorship !== undefined) attributes.push({ label: 'Sponsorship', value: sponsorship, maximum: Math.max(3, sponsorship) });
+  const label = life === undefined ? 'Training attributes' : 'Attributes';
+
+  return <ul className={styles['attributes']} aria-label={label}>
+    {attributes.map(({ label, value, maximum }) => {
       return <li key={label}>
         <span>{label}</span>
         <span className={styles['attribute-track']} aria-hidden="true">

@@ -122,6 +122,22 @@ export function classStore(db) {
     WHERE e.participant_id = ? AND r.closed_at IS NULL
   `);
   const clearArenaEntry = db.prepare('DELETE FROM arena_entries WHERE participant_id = ?');
+  const clearClassArenaScenes = db.prepare(`
+    DELETE FROM visited_scenes WHERE scene GLOB 'arena-*' AND scene <> 'arena-room'
+      AND participant_id IN (SELECT id FROM participants WHERE class_id = ?)
+  `);
+  const returnClassToArenaRoom = db.prepare(`
+    UPDATE participants SET scene = 'arena-room' WHERE class_id = ? AND scene GLOB 'arena-*'
+  `);
+  const resetClassArenaEntries = db.prepare(`
+    UPDATE arena_entries SET round_id = NULL, seen_at = 0, questions = NULL, answers = '[]',
+      result = NULL, night = NULL, next_day = NULL
+    WHERE participant_id IN (SELECT id FROM participants WHERE class_id = ?)
+  `);
+  const clearClassArenaReservations = db.prepare(`
+    DELETE FROM arena_reservations WHERE round_id IN (SELECT id FROM arena_rounds WHERE class_id = ?)
+  `);
+  const closeClassArenaRounds = db.prepare('UPDATE arena_rounds SET closed_at = ? WHERE class_id = ? AND closed_at IS NULL');
   const hasInterview = db.prepare('SELECT 1 FROM interviews WHERE participant_id = ?');
   const latestStationAttempt = db.prepare(`
     SELECT id, status, reopened_at FROM station_attempts
@@ -168,7 +184,8 @@ export function classStore(db) {
 
   function reopenablePhase(participantId, classId) {
     const participant = participantProgress.get(participantId, classId);
-    if (!participant || hasArenaEntry.get(participantId)) return;
+    if (!participant) return;
+    if (hasArenaEntry.get(participantId)) return 'arena';
     if (hasSponsorshipAttempt.get(participantId)) return 'sponsorship';
     if (hasInterview.get(participantId)) return 'interview';
     const station = profiles.find(({ id }) => id === participant.profileId)?.station;
@@ -208,7 +225,15 @@ export function classStore(db) {
     reopenLatestPhase: db.transaction((classId, participantId) => {
       const participant = participantProgress.get(participantId, classId);
       if (!participant) return;
-      if (hasArenaEntry.get(participantId)) return false;
+      if (hasArenaEntry.get(participantId)) {
+        clearClassArenaScenes.run(classId);
+        returnClassToArenaRoom.run(classId);
+        resetClassArenaEntries.run(classId);
+        clearClassArenaReservations.run(classId);
+        // Keep round IDs reserved so requests from before the reset cannot affect a new round.
+        closeClassArenaRounds.run(Date.now(), classId);
+        return { phase: 'arena', scene: 'arena-room' };
+      }
 
       if (hasSponsorshipAttempt.get(participantId)) {
         clearSponsorship.run(participantId);

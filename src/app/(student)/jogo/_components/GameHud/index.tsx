@@ -4,6 +4,17 @@ import type { Backpack } from '@/http/contracts';
 import { styles } from './style';
 import { useBackpackPanel, useHeartAnimation } from './useGameHud';
 
+export function LifeChange({ change }: { change: number }) {
+  const sign = change > 0 ? '+' : '−';
+  const amount = Math.abs(change);
+  const unit = amount === 1 ? 'Life' : 'Lives';
+  const color = change > 0 ? 'text-[#c5edd2]' : 'text-[#ffc6c6]';
+
+  return <strong className={`inline-block rounded-sm border border-solid border-current px-2 py-0.5 tabular-nums ${color}`}>
+    {sign}{amount} {unit}
+  </strong>;
+}
+
 function Heart({ filled, featuredQuiz }: { filled: boolean; featuredQuiz: boolean }) {
   const heart = useHeartAnimation(filled);
   if (featuredQuiz) return <svg ref={heart} viewBox="0 0 26 25" aria-hidden="true">

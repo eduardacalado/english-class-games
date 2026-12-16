@@ -8,7 +8,8 @@ import { Alert, Button } from '@/components/ui';
 import styles from '@/styles/story.module.css';
 import { GameContext, useGameSession } from './_components/useGame';
 import { gamePath, gameRoutes } from './_components/gameRoutes';
-import { attributeLabels, profiles } from '@/content/profiles';
+import { profiles } from '@/content/profiles';
+import { AttributeChart } from './_components/AttributeChart';
 import { BackpackPanel, LifeHearts } from './_components/GameHud';
 import './game-quiz.css';
 
@@ -23,6 +24,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const { loading, student, busy, logout, error, journey, studentOffline } = game;
   if (loading || !student) return <main><p role="status">Loading…</p></main>;
+  const inArena = student.scene.startsWith('arena-');
   const attributes = [...profiles[student.profileId].attributes];
   attributes[2] = student.combat;
   attributes[4] = student.camouflage;
@@ -39,12 +41,8 @@ export default function Layout({ children }: { children: ReactNode }) {
           </summary>
           <aside aria-label="Student menu" className={styles['student-menu-panel']}>
             <Button type="button" disabled={busy} onClick={() => void logout()}>Sign out</Button>
-            {student.life !== undefined && <ul aria-label="Attributes">
-              <li>Life <strong>{student.life}</strong></li>
-              {attributeLabels.map((label, index) => <li key={label}>{label} <strong>{attributes[index]}</strong></li>)}
-              {student.sponsorship !== undefined && <li>Sponsorship <strong>{student.sponsorship}</strong></li>}
-            </ul>}
-            {journey && journey.scenes.some((scene) => scene !== student.scene) && <nav aria-label="Visited scenes">
+            {inArena && <AttributeChart values={attributes} life={student.life ?? 7} sponsorship={student.sponsorship} />}
+            {!inArena && journey && journey.scenes.some((scene) => scene !== student.scene) && <nav aria-label="Visited scenes">
               <ul>
                 {journey.scenes.filter((scene) => scene !== student.scene).map((scene) => <li key={scene}>
                   <Link href={gamePath(scene)} onClick={() => { if (menu.current) menu.current.open = false; }}>{gameRoutes[scene].label}</Link>

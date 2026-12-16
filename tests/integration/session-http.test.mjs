@@ -115,6 +115,9 @@ test('runs isolated Arena rounds and resumes a private quiz after a server resta
   const main = await prepareClass('Arena principal', [4, 7, 9]);
   const other = await prepareClass('Outra Arena', [4, 7]);
   const [first, second, third] = main.students;
+  const reopenArena = main.classPath + '/participants/' + main.participants[2].id + '/reopen-latest-phase';
+  const dashboardPath = main.classPath + '/dashboard';
+  expect((await teacher(dashboardPath, 200)).participants[2]).not.toHaveProperty('life');
   await first(main.classPath + '/arena/start', 403, {});
   await teacher(main.classPath + '/arena/start', 409, {});
   await Promise.all([...main.students, ...other.students].map(async (student) => {
@@ -155,7 +158,7 @@ test('runs isolated Arena rounds and resumes a private quiz after a server resta
   await third('/login/student', 204, { code: main.participants[2].code });
   const backpack = await third(arenaPath + '/backpack', 200, mainChoice(3));
   expect(backpack).toMatchObject({ phase: 'backpack', slow: true, life: 6, backpack: { id: 3 } });
-  expect(backpack.backpack.items).toContain('Sunflower shaped bombs (3)');
+  expect(backpack.backpack.items).toContain('1 sunflower-shaped bomb');
   expect(await third(arenaPath + '/backpack', 200, mainChoice(3))).toEqual(backpack);
   expect(await first(arenaPath, 200)).toMatchObject({ phase: 'backpack', slow: false, life: 7 });
   expect(await third('/session', 200)).toMatchObject({ scene: 'arena-backpack', life: 6 });
@@ -338,6 +341,38 @@ test('runs isolated Arena rounds and resumes a private quiz after a server resta
   await first(nextDayPath, 409);
   expect(await third('/session', 200)).toMatchObject({ scene: 'arena-complete', life: 6, sponsorship: 1, nextDayOutcome: 'victory' });
   expect(await third(arenaPath, 200)).toMatchObject({ phase: 'result', life: 5 });
+
+  const dashboard = await teacher(dashboardPath, 200);
+  expect(dashboard.participants.map(({ life }) => life)).toEqual([undefined, 0, 6]);
+  expect(dashboard.participants[2].reopenablePhase).toBe('arena');
+  await anonymous(reopenArena, 401, {});
+  await third(reopenArena, 403, {});
+  expect(await teacher(reopenArena, 200, {})).toEqual({ phase: 'arena', scene: 'arena-room' });
+  expect(await first('/session', 200)).toMatchObject({ scene: 'intro' });
+  for (const student of [second, third]) {
+    const session = await student('/session', 200);
+    expect(session).toMatchObject({ scene: 'arena-room', life: 7 });
+    expect(session).not.toHaveProperty('backpack');
+    expect(session).not.toHaveProperty('nextDayOutcome');
+    const journey = await student('/student/journey', 200);
+    expect(journey.scenes).toContain('sponsorship-result');
+    expect(journey.scenes.filter((scene) => scene.startsWith('arena-'))).toEqual(['arena-room']);
+    expect(await student(arenaPath, 200)).toMatchObject({ roundId: null, reserved: [], life: 7 });
+  }
+  expect((await third('/session', 200)).sponsorship ?? 0).toBe(0);
+  expect(await otherLast(nightPath, 200)).toMatchObject({ phase: 'result', life: 7 });
+
+  const reopenOtherArena = other.classPath + '/participants/' + other.participants[0].id + '/reopen-latest-phase';
+  await teacher(reopenOtherArena, 200, {});
+  await teacher(other.classPath + '/arena/start', 409, {});
+  await otherFirst(arenaPath + '/presence', 200, {});
+  await otherLast(arenaPath + '/presence', 200, {});
+  await teacher(other.classPath + '/arena/start', 200, {});
+  const freshRound = await otherFirst(arenaPath, 200);
+  expect(freshRound.roundId).not.toBe(otherRoom.roundId);
+  await otherFirst(arenaPath + '/backpack', 409, { ...otherRound, backpackId: 1 });
+  await teacher(reopenOtherArena, 200, {});
+  expect((await teacher(other.classPath + '/dashboard', 200)).arena).toMatchObject({ inProgress: false, ready: 0 });
 });
 
 test('autentica clientes separados e preserva a turma e as sessões após reinício', async () => {

@@ -6,6 +6,7 @@ import { Alert, Button } from '@/components/ui';
 import type { NextDayState, StudentSession } from '@/http/contracts';
 import { answerMuttQuestion, completeNextDay, getNextDay, revealMutt, startMuttRound } from '@/http/operations';
 import { GameScene } from '../../_components/GameScene';
+import { LifeChange } from '../../_components/GameHud';
 import { QuizAnswers, quizCardClass } from '../../_components/GameQuiz';
 import { gamePath } from '../../_components/gameRoutes';
 import { useGame } from '../../_components/useGame';
@@ -132,6 +133,7 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
       {isRoundOutcome && <p key={`attack-${battle.round}`} role="status"
         className="rounded-sm border border-solid border-[#ac793b] bg-[#2f261b] p-3 font-semibold text-[#ffe0a3] motion-safe:animate-[next-day-question_.35s_ease-out]">
         {attackMessages[battle.attack]}
+        {battle.attack === 'mutt' && <> <LifeChange change={-1} /></>}
       </p>}
       {battle?.phase === 'round-result' && <Button disabled={disabled}
         onClick={() => void submit(() => startMuttRound(battle.roundId, battle.round + 1))}>Next round</Button>}

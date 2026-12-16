@@ -25,6 +25,6 @@ test('keeps the stored life of an older result without requiring damage history'
 test.each(backpackIds)('adds the District 9 item to backpack %i without changing the other inventories', (id) => {
   const districtNine = backpackFor(id, 9);
   const otherDistrict = backpackFor(id, 4);
-  expect(districtNine.items).toEqual([...otherDistrict.items, 'Sunflower shaped bombs (3)']);
+  expect(districtNine.items).toEqual([...otherDistrict.items, '1 sunflower-shaped bomb']);
   expect(backpackFor(id, 7)).toEqual(otherDistrict);
 });

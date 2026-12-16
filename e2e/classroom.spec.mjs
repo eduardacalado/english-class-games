@@ -173,7 +173,7 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     classroomServer.prepareArena(id);
 
     await teacher.goto('/professora/turmas/' + id);
-    const start = teacher.getByRole('button', { name: 'Iniciar Arena' });
+    const start = teacher.getByRole('button', { name: 'Iniciar Arena', exact: true });
     await expect(start).toBeDisabled();
     for (const student of [first, second, last]) {
       await student.goto('/jogo');
@@ -181,8 +181,10 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
       await expect(student.getByText('Waiting for your teacher to start.')).toBeVisible();
     }
     await first.getByText('Menu', { exact: true }).click();
-    await expect(first.getByRole('list', { name: 'Attributes' })).toContainText('Life 7');
-    await expect(first.getByRole('list', { name: 'Attributes' })).toContainText('Sponsorship 1');
+    await expect(first.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('7');
+    await expect(first.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Sponsorship' }).locator('strong')).toHaveText('1');
+    await expect(first.getByRole('list', { name: 'Attributes' }).locator('li span[aria-hidden]')).toHaveCount(7);
+    await expect(first.getByRole('navigation', { name: 'Visited scenes' })).toHaveCount(0);
     await first.getByText('Menu', { exact: true }).click();
     await first.getByRole('button', { name: 'Backpack', exact: true }).click();
     await expect(first.getByRole('dialog', { name: 'No backpack yet' })).toBeVisible();
@@ -223,11 +225,11 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(second.getByRole('heading', { name: 'Backpack 2 · Combat and Protection' })).toBeVisible();
     await second.unroute(arenaEndpoint);
     await expect(last.getByRole('heading', { name: 'Backpack 3 · Exploration and Strategy' })).toBeVisible();
-    await expect(last.getByText('Too slow, they hit you! -1 life')).toBeVisible();
-    await expect(last.getByRole('region', { name: 'Class story' }).getByText('Sunflower shaped bombs (3)')).toBeVisible();
-    await expect(first.getByText('Sunflower shaped bombs (3)')).toHaveCount(0);
+    await expect(last.getByText('−1 Life', { exact: true })).toBeVisible();
+    await expect(last.getByRole('region', { name: 'Class story' }).getByText('1 sunflower-shaped bomb')).toBeVisible();
+    await expect(first.getByText('1 sunflower-shaped bomb')).toHaveCount(0);
     await last.getByText('Menu', { exact: true }).tap();
-    await expect(last.getByRole('list', { name: 'Attributes' })).toContainText('Life 6');
+    await expect(last.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('6');
     await last.getByText('Menu', { exact: true }).tap();
     await last.getByRole('button', { name: 'Start quiz' }).tap();
     await expect(last.getByText('Question 1 of 10')).toBeVisible();
@@ -242,10 +244,10 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
         await last.reload();
       }
     }
-    await expect(last.getByText('Someone hit you while you ran. -1 life')).toBeVisible();
+    await expect(last.getByText('−1 Life', { exact: true })).toBeVisible();
     expect(await last.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await last.getByText('Menu', { exact: true }).tap();
-    await expect(last.getByRole('list', { name: 'Attributes' })).toContainText('Life 5');
+    await expect(last.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('5');
     await last.getByText('Menu', { exact: true }).tap();
     await last.getByRole('button', { name: 'Continue' }).tap();
     await expect(last.getByRole('heading', { name: 'The First Night' })).toBeVisible();
@@ -294,7 +296,7 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
       if (index === 2) {
         await backpackButton.tap();
         await expect(inventory).toBeVisible();
-        await expect(inventory.getByText('Sunflower shaped bombs (3)')).toBeVisible();
+        await expect(inventory.getByText('1 sunflower-shaped bomb')).toBeVisible();
         await expect(last.getByRole('img', { name: '5 of 7 lives' })).toBeVisible();
         for (const size of nightViewports) {
           await last.setViewportSize(size);
@@ -377,6 +379,7 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(last.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0);
     await last.reload();
     await expect(last.getByText(/You have been eliminated/)).toBeVisible();
+    await expect(last.getByText('−1 Life', { exact: true })).toBeVisible();
 
     async function finishCornucopia(student, participant, score) {
       const arena = await (await student.request.get('/api/student/arena')).json();
@@ -432,6 +435,20 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     const restoredHearts = second.getByRole('img', { name: '7 of 7 lives' });
     await expect(restoredHearts).toBeVisible();
     expect(await restoredHearts.evaluate((hearts) => hearts.getAnimations({ subtree: true }))).toHaveLength(0);
+
+    const lastCard = teacher.getByRole('article', { name: 'Last tribute · Distrito 9' });
+    await expect(lastCard.getByRole('list', { name: 'Atributos' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('0');
+    await lastCard.getByRole('button', { name: 'Reiniciar Arena' }).click();
+    const resetDialog = teacher.getByRole('alertdialog', { name: 'Reiniciar a Arena da turma?' });
+    await expect(resetDialog).toContainText('Todos os alunos');
+    await resetDialog.getByRole('button', { name: 'Reiniciar Arena' }).click();
+    for (const student of [first, second, last]) {
+      await expect(student.getByText('Waiting for your teacher to start.')).toBeVisible();
+    }
+    await expect(lastCard.getByRole('list', { name: 'Atributos' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('7');
+    await expect(start).toBeEnabled();
+    await last.getByText('Menu', { exact: true }).tap();
+    await expect(last.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Sponsorship' }).locator('strong')).toHaveText('1');
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }

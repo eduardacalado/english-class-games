@@ -32,7 +32,7 @@ const attributeMeters = [
   { label: 'Camuflagem', maximum: 4 },
   { label: 'Patrocínio', maximum: 3 },
 ];
-const phaseLabels = { training: 'Treinamento', interview: 'Entrevista', sponsorship: 'Patrocínio' };
+const phaseLabels = { training: 'Treinamento', interview: 'Entrevista', sponsorship: 'Patrocínio', arena: 'Arena' };
 function decision(station: StationId, status: Status) {
   if (status === 'encounter') return '';
   if (station === 'trident') return status === 'escaped' ? 'Treinou sozinho' : 'Aceitou treinar com Maritte';
@@ -66,6 +66,8 @@ export function StudentProgressCard({ student, unavailable, busy, arenaInProgres
   const scene = isStation(student.scene) ? stationLabels[student.scene] : sceneLabels[student.scene];
   const ampert = student.ampertChoice === 'accept' ? 'Aceitou'
     : student.ampertChoice === 'decline' ? 'Recusou' : 'Sem escolha registrada';
+  const attributes = student.attributes.map((value, index) => ({ ...attributeMeters[index], value }));
+  if (student.life !== undefined) attributes.push({ label: 'Life', maximum: 7, value: student.life });
 
   return <article className="teacher-frame flex min-w-0 flex-col p-4 sm:p-5" aria-labelledby={`student-${student.id}`}>
     <header className="flex min-w-0 items-start gap-3">
@@ -96,12 +98,10 @@ export function StudentProgressCard({ student, unavailable, busy, arenaInProgres
 
     <span aria-hidden="true" className="teacher-rule my-1 flex">◇</span>
     <ul aria-label="Atributos" className="my-2 grid list-none gap-2 p-0 text-sm">
-      {student.attributes.map((value, index) => {
-        const attribute = attributeMeters[index];
-        const maximum = Math.max(value, attribute.maximum);
-        return <li key={attribute.label} className="grid grid-cols-[minmax(5.25rem,.9fr)_minmax(0,1.5fr)_2ch] items-center gap-2">
-          <span>{attribute.label}</span>
-          <span className="flex gap-1" aria-hidden="true">{Array.from({ length: maximum }, (_, segment) =>
+      {attributes.map(({ label, maximum, value }) => {
+        return <li key={label} className="grid grid-cols-[minmax(5.25rem,.9fr)_minmax(0,1.5fr)_2ch] items-center gap-2">
+          <span>{label}</span>
+          <span className="flex gap-1" aria-hidden="true">{Array.from({ length: Math.max(value, maximum) }, (_, segment) =>
             <span key={segment} className={`h-2.5 min-w-0 flex-1 rounded-[2px] border border-solid ${segment < value
               ? 'border-[#b68b4d] bg-linear-to-r from-[#d9b579] to-[#b58945]'
               : 'border-[#5b4e3a] bg-[#24211b]'}`} />)}</span>
@@ -131,6 +131,7 @@ export function StudentProgressCard({ student, unavailable, busy, arenaInProgres
 
     <div className="mt-auto flex flex-wrap gap-2 pt-3">
       {student.reopenablePhase && <ReopenLatestPhaseDialog studentName={student.name} phaseLabel={phaseLabels[student.reopenablePhase]}
+        isArena={student.reopenablePhase === 'arena'}
         open={reopenOpen} busy={unavailable} error={error} onOpenChange={setReopenOpen} onReopen={onReopen} />}
       <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
         <AlertDialogTrigger asChild>

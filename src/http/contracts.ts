@@ -66,8 +66,9 @@ export type Dashboard = {
     scene: Scene;
     ampertChoice: AmpertChoice | null;
     attributes: number[];
+    life?: number;
     encounters: Encounter[];
-    reopenablePhase?: 'training' | 'interview' | 'sponsorship';
+    reopenablePhase?: 'training' | 'interview' | 'sponsorship' | 'arena';
   }[];
 };
 
@@ -106,7 +107,7 @@ type ArenaInventory = {
 export type ArenaState = ArenaRoom | (ArenaInventory & (
   { phase: 'backpack' } |
   { phase: 'quiz'; position: number; question: string; options: Record<string, string> } |
-  { phase: 'result'; correct: number; escapedSafely: boolean }
+  { phase: 'result'; correct: number; escapedSafely: boolean; damage?: { backpack: number; escape: number } }
 ));
 
 export type NightChoice = 'accept' | 'decline';
