@@ -26,6 +26,9 @@ export function mountArenaRoutes(api, arena, classrooms) {
   student('post', '/next-day/round', arena.startNextDayRound);
   student('post', '/next-day/answer', arena.answerNextDay);
   student('post', '/next-day/continue', arena.completeNextDay);
+  student('get', '/final-battle', arena.readFinalBattle);
+  student('post', '/final-battle/answer', arena.answerFinalBattle);
+  student('post', '/final-battle/bomb', arena.useFinalBattleBomb);
 
   api.post('/admin/classes/:id/arena/start', ({ session, params }) => {
     const accessError = teacherErrorResponse(sessionAccess(session, 'teacher'));

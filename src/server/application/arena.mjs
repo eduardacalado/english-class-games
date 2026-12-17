@@ -3,10 +3,12 @@ import { arenaLife, arenaQuestionCount, backpackFor, backpackIds, cornucopiaOutc
 import { nightQuestionCount, nightScene, resolveNight } from '../domain/first-night.mjs';
 import { drawQuestions } from '../domain/sponsorship.mjs';
 import { nextDayGame } from './next-day.mjs';
+import { finalBattleGame } from './final-battle.mjs';
 
 const conflict = (error) => ({ error, status: 409 });
 
 export function arenaGame({ store, bank, profileById, now = Date.now, randomIndex = randomInt }) {
+  const finalBattle = finalBattleGame({ store, bank, profileById, now, randomIndex });
   function lobbyStatus(classId) {
     const time = now();
     const enrolled = store.classSize(classId);
@@ -132,7 +134,8 @@ export function arenaGame({ store, bank, profileById, now = Date.now, randomInde
   function progressFor(id, district) {
     const entry = store.entry(id);
     if (!entry) return {};
-    const life = entry.nextDay?.life ?? entry.night?.result?.life ?? arenaLife(entry.slow, entry.result);
+    const finalLife = entry.finalBattle?.participants.find(({ id: participantId }) => participantId === id)?.life;
+    const life = finalLife ?? entry.nextDay?.life ?? entry.night?.result?.life ?? arenaLife(entry.slow, entry.result);
     const backpack = entry.backpackId ? backpackFor(entry.backpackId, district) : undefined;
     return { life, ...(backpack && { backpack }), ...(entry.nextDay?.outcome && { nextDayOutcome: entry.nextDay.outcome }) };
   }
@@ -237,7 +240,8 @@ export function arenaGame({ store, bank, profileById, now = Date.now, randomInde
     return { scene: 'arena-next-day' };
   });
 
-  return { ...nextDayGame({ store, bank, now, randomIndex }), readArena: readStudent, enterArena, arenaPresence, startArenaRound, pickBackpack,
+  return { ...nextDayGame({ store, bank, now, randomIndex, finalBattle }), ...finalBattle,
+    readArena: readStudent, enterArena, arenaPresence, startArenaRound, pickBackpack,
     startArenaQuiz, answerArenaQuiz, arenaClassStatus, progressFor, readNight, enterNight, chooseNight, answerNight, completeNight,
     sponsorshipGainFor: (id) => store.entry(id)?.night?.result?.sponsorshipGain ?? 0 };
 }

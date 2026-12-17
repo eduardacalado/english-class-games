@@ -3,7 +3,7 @@ import { battleView, questionDurationMs, recordBattleAnswer, revealBattle, start
 
 const unavailable = () => ({ error: 'The Next Day is unavailable.', status: 409 });
 
-export function nextDayGame({ store, bank, now, randomIndex }) {
+export function nextDayGame({ store, bank, now, randomIndex, finalBattle }) {
   function previousLife(entry) {
     return entry.night?.result?.life ?? arenaLife(entry.slow, entry.result);
   }
@@ -12,7 +12,7 @@ export function nextDayGame({ store, bank, now, randomIndex }) {
     const entry = store.entry(id);
     if (!entry?.result) return;
     const scene = store.participant(id)?.scene;
-    if (scene === 'arena-next-day' || (scene === 'arena-complete' && entry.nextDay?.outcome === 'victory')) return entry;
+    if (scene === 'arena-next-day' || scene === 'arena-final-battle' || (scene === 'arena-complete' && entry.nextDay?.outcome === 'victory')) return entry;
   }
 
   function view(entry) {
@@ -77,13 +77,13 @@ export function nextDayGame({ store, bank, now, randomIndex }) {
     return view(entry);
   });
 
-  const completeNextDay = store.write((session, input) => {
+  const completeNextDay = (session, input) => {
     const id = session.participant_id;
     const entry = encounter(id);
     if (!entry || entry.roundId !== input?.roundId || entry.nextDay?.outcome !== 'victory') return unavailable();
-    store.move(id, 'arena-next-day', 'arena-complete');
-    return { scene: 'arena-complete' };
-  });
+    if (!finalBattle) return unavailable();
+    return finalBattle.enterFinalBattle(session, input);
+  };
 
   return { readNextDay, revealNextDay, startNextDayRound, answerNextDay, completeNextDay };
 }

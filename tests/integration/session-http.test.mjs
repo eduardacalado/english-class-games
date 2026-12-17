@@ -59,7 +59,7 @@ function client(server) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(5_000),
     });
-    assert.equal(response.status, status, path);
+    assert.equal(response.status, status, `${path}: ${response.status === status ? '' : await response.clone().text()}`);
     const auth = response.headers.get('set-cookie');
     if (auth) cookie = auth.split(';')[0];
     if (status !== 204) return response.json();
@@ -331,15 +331,15 @@ test('runs isolated Arena rounds and resumes a private quiz after a server resta
   }
 
   expect(await third(nextDayPath, 200)).toMatchObject({ outcome: 'victory', life: 6 });
-  expect(await third(nextDayPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
-  expect(await third(nextDayPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-complete' });
+  expect(await third(nextDayPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-final-battle' });
+  expect(await third(nextDayPath + '/continue', 200, quizStart)).toEqual({ scene: 'arena-final-battle' });
 
   await first(nextDayPath + '/round', 200, { ...quizStart, round: 1 });
   expect(storedBattle(main.participants[0].id)).toMatchObject({ life: 7, muttLife: 7, mutt: firstReady.mutt });
   await teacher(firstProgress, 204, undefined, 'DELETE');
   expect(await first('/session', 200)).toMatchObject({ scene: 'intro' });
   await first(nextDayPath, 409);
-  expect(await third('/session', 200)).toMatchObject({ scene: 'arena-complete', life: 6, sponsorship: 1, nextDayOutcome: 'victory' });
+  expect(await third('/session', 200)).toMatchObject({ scene: 'arena-final-battle', life: 6, sponsorship: 1, nextDayOutcome: 'victory' });
   expect(await third(arenaPath, 200)).toMatchObject({ phase: 'result', life: 5 });
 
   const dashboard = await teacher(dashboardPath, 200);

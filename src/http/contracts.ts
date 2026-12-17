@@ -4,7 +4,7 @@ export type StationId = typeof stationIds[number];
 
 export type Scene = 'intro' | 'district' | 'profile' | 'mentor' | 'training-room' | StationId
   | 'ampert' | 'ampert-pause' | 'training-pause' | 'interview' | 'interview-complete' | 'sponsorship-intro' | 'sponsorship-quiz' | 'sponsorship-result'
-  | 'arena-room' | 'arena-backpack' | 'arena-quiz' | 'arena-result' | 'arena-night' | 'arena-next-day' | 'arena-complete';
+  | 'arena-room' | 'arena-backpack' | 'arena-quiz' | 'arena-result' | 'arena-night' | 'arena-next-day' | 'arena-final-battle' | 'arena-complete';
 export type AmpertChoice = 'accept' | 'decline';
 export type StoryAction = { station: StationId; action: 'open' | 'leave' }
   | { ampertChoice: AmpertChoice } | { interviewPosition: number };
@@ -139,4 +139,59 @@ export type NextDayState = { roundId: number; life: number } & (
       { phase: 'finished'; attack: BattleAttack; outcome: NextDayOutcome }
     ))
   ))
+);
+
+export type FinalBattleParticipant = {
+  id: number;
+  name: string;
+  district: number;
+  profileId: ProfileId;
+  life: number;
+  initialLife: number;
+  alive: boolean;
+  bombAvailable: boolean;
+  bombUsed: boolean;
+  correctAnswers: number;
+  successfulAttacks: number;
+  backpack?: Backpack;
+  rank?: number;
+};
+export type FinalBattleEvent = {
+  id: number;
+  type: 'bomb' | 'hit' | 'miss' | 'elimination';
+  username: string;
+  target: string;
+  targetId: number;
+  district?: number;
+};
+type FinalBattleBase = {
+  roundId: number;
+  viewerId: number;
+  phase: 'waiting' | 'intro' | 'battle' | 'turn-result' | 'victory' | 'finished';
+  participants: FinalBattleParticipant[];
+  aliveCount: number;
+  eliminatedCount: number;
+  event?: FinalBattleEvent | null;
+  eventId: number;
+};
+type FinalBattleFight = {
+  attacker: FinalBattleParticipant;
+  target: FinalBattleParticipant;
+  turn: number;
+  position: number;
+  questionCount: number;
+  progress: RoundAnswer[];
+  bombUsedThisTurn: boolean;
+  canAnswer: boolean;
+  canUseBomb: boolean;
+};
+export type FinalBattleState = FinalBattleBase & (
+  { phase: 'waiting'; waitingFor: string[] } |
+  { phase: 'intro'; remainingMs: number } |
+  (FinalBattleFight & (
+    { phase: 'battle'; question: string; options: Record<string, string>; remainingMs: number } |
+    { phase: 'turn-result'; attackSucceeded: boolean; remainingMs: number }
+  )) |
+  { phase: 'victory' | 'finished'; winner: FinalBattleParticipant | null;
+    ranking: { rank: number; participant: FinalBattleParticipant }[] }
 );

@@ -138,6 +138,7 @@ export function classStore(db) {
     DELETE FROM arena_reservations WHERE round_id IN (SELECT id FROM arena_rounds WHERE class_id = ?)
   `);
   const closeClassArenaRounds = db.prepare('UPDATE arena_rounds SET closed_at = ? WHERE class_id = ? AND closed_at IS NULL');
+  const clearClassFinalBattles = db.prepare('UPDATE arena_rounds SET final_battle = NULL WHERE class_id = ?');
   const hasInterview = db.prepare('SELECT 1 FROM interviews WHERE participant_id = ?');
   const latestStationAttempt = db.prepare(`
     SELECT id, status, reopened_at FROM station_attempts
@@ -230,6 +231,7 @@ export function classStore(db) {
         returnClassToArenaRoom.run(classId);
         resetClassArenaEntries.run(classId);
         clearClassArenaReservations.run(classId);
+        clearClassFinalBattles.run(classId);
         // Keep round IDs reserved so requests from before the reset cannot affect a new round.
         closeClassArenaRounds.run(Date.now(), classId);
         return { phase: 'arena', scene: 'arena-room' };

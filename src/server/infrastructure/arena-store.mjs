@@ -4,7 +4,8 @@ export function migrateArena(db) {
       id INTEGER PRIMARY KEY,
       class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
       opens_at INTEGER NOT NULL,
-      closed_at INTEGER
+      closed_at INTEGER,
+      final_battle TEXT
     );
     CREATE UNIQUE INDEX IF NOT EXISTS arena_open_round ON arena_rounds (class_id) WHERE closed_at IS NULL;
     CREATE TABLE IF NOT EXISTS arena_entries (
@@ -26,6 +27,8 @@ export function migrateArena(db) {
       UNIQUE (round_id, pick_order)
     );
   `);
+  const roundColumns = db.pragma('table_info(arena_rounds)');
+  if (!roundColumns.some(({ name }) => name === 'final_battle')) db.exec('ALTER TABLE arena_rounds ADD COLUMN final_battle TEXT');
   const columns = db.pragma('table_info(arena_entries)');
   if (!columns.some(({ name }) => name === 'night')) db.exec('ALTER TABLE arena_entries ADD COLUMN night TEXT');
   if (!columns.some(({ name }) => name === 'next_day')) db.exec('ALTER TABLE arena_entries ADD COLUMN next_day TEXT');
@@ -35,7 +38,8 @@ export function arenaStore(db) {
   const participant = db.prepare('SELECT class_id AS classId, scene FROM participants WHERE id = ?');
   const entry = db.prepare(`
     SELECT e.round_id AS roundId, r.opens_at AS opensAt, r.closed_at AS closedAt,
-      a.backpack_id AS backpackId, a.slow, e.questions, e.answers, e.result, e.night, e.next_day AS nextDay
+      a.backpack_id AS backpackId, a.slow, e.questions, e.answers, e.result, e.night, e.next_day AS nextDay,
+      r.final_battle AS finalBattle
     FROM arena_entries e LEFT JOIN arena_rounds r ON r.id = e.round_id
     LEFT JOIN arena_reservations a ON a.round_id = r.id AND a.participant_id = e.participant_id
     WHERE e.participant_id = ?
@@ -61,6 +65,20 @@ export function arenaStore(db) {
   const saveNight = db.prepare('UPDATE arena_entries SET night = ? WHERE participant_id = ?');
 
   const saveNextDay = db.prepare('UPDATE arena_entries SET next_day = ? WHERE participant_id = ?');
+  const selectFinalBattle = db.prepare('SELECT final_battle FROM arena_rounds WHERE id = ?').pluck();
+  const saveFinalBattle = db.prepare('UPDATE arena_rounds SET final_battle = ? WHERE id = ?');
+  const participantInRound = db.prepare('SELECT 1 FROM arena_entries WHERE round_id = ? AND participant_id = ?');
+  const roundParticipants = db.prepare(`
+    SELECT p.id, p.name, p.profile_id AS profileId, a.slow, e.result, e.night, e.next_day AS nextDay,
+      a.backpack_id AS backpackId
+    FROM arena_entries e JOIN participants p ON p.id = e.participant_id
+    LEFT JOIN arena_reservations a ON a.round_id = e.round_id AND a.participant_id = e.participant_id
+    WHERE e.round_id = ? ORDER BY p.id
+  `);
+  const moveRoundToFinalBattle = db.prepare(`
+    UPDATE participants SET scene = 'arena-final-battle'
+    WHERE id IN (SELECT participant_id FROM arena_entries WHERE round_id = ?) AND scene <> 'arena-final-battle'
+  `);
 
   return {
     read: (operation) => db.transaction(operation),
@@ -70,7 +88,8 @@ export function arenaStore(db) {
       const saved = entry.get(id);
       if (!saved) return;
       return { ...saved, questions: JSON.parse(saved.questions), answers: JSON.parse(saved.answers),
-        result: JSON.parse(saved.result), night: JSON.parse(saved.night), nextDay: JSON.parse(saved.nextDay) };
+        result: JSON.parse(saved.result), night: JSON.parse(saved.night), nextDay: JSON.parse(saved.nextDay),
+        finalBattle: JSON.parse(saved.finalBattle) };
     },
     classSize: (classId) => classSize.get(classId),
     lobby: (classId) => lobby.all(classId),
@@ -88,5 +107,15 @@ export function arenaStore(db) {
     saveAnswer: (id, answers, result) => saveAnswer.run(JSON.stringify(answers), result ? JSON.stringify(result) : null, id),
     saveNight: (id, night) => saveNight.run(JSON.stringify(night), id),
     saveNextDay: (id, battle) => saveNextDay.run(JSON.stringify(battle), id),
+    finalBattle: (roundId) => {
+      const saved = selectFinalBattle.get(roundId);
+      return saved ? JSON.parse(saved) : undefined;
+    },
+    saveFinalBattle: (roundId, battle) => saveFinalBattle.run(JSON.stringify(battle), roundId),
+    participantInRound: (roundId, participantId) => Boolean(participantInRound.get(roundId, participantId)),
+    roundParticipants: (roundId) => roundParticipants.all(roundId).map((participant) => ({
+      ...participant, result: JSON.parse(participant.result), night: JSON.parse(participant.night), nextDay: JSON.parse(participant.nextDay),
+    })),
+    moveRoundToFinalBattle: (roundId) => moveRoundToFinalBattle.run(roundId),
   };
 }

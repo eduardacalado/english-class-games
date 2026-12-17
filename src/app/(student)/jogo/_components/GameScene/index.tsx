@@ -41,7 +41,7 @@ export function GameScene({ scene, children, inlineReadOnlyNotice = false }: {
   const current = student?.scene;
   const readOnly = current !== scene;
   const visited = journey?.scenes.includes(scene);
-  const allowed = !readOnly || visited;
+  const allowed = !readOnly || visited || (scene === 'arena-final-battle' && current?.startsWith('arena-'));
   const destination = current && readOnly && journeyReady && !visited ? gamePath(current) : undefined;
 
   useEffect(() => {
@@ -81,8 +81,9 @@ export function GameScene({ scene, children, inlineReadOnlyNotice = false }: {
   const arena = scene.startsWith('arena-');
   const night = scene === 'arena-night' || scene === 'arena-complete';
   const nextDay = scene === 'arena-next-day';
-  const featuredQuiz = scene === 'sponsorship-quiz' || scene === 'arena-night' || nextDay;
-  const arenaBackgroundSource = nextDay ? '/next-day/dawn.webp'
+  const finalBattle = scene === 'arena-final-battle';
+  const featuredQuiz = scene === 'sponsorship-quiz' || scene === 'arena-night' || nextDay || finalBattle;
+  const arenaBackgroundSource = nextDay || finalBattle ? '/next-day/dawn.webp'
     : night ? nightBackground.src
     : scene === 'arena-room' ? '/arena/cornucopia-sunset.webp'
     : arenaBackground.src;

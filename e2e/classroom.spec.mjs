@@ -63,6 +63,40 @@ const visualTest = test.extend({
             db.close();
           }
         },
+        prepareFinalBattle(classId) {
+          const db = new Database(join(directory, 'test.sqlite'));
+          try {
+            const participants = db.prepare('SELECT id, name, profile_id AS profileId FROM participants WHERE class_id = ? ORDER BY id').all(classId);
+            const roundId = db.prepare('INSERT INTO arena_rounds (class_id, opens_at, closed_at) VALUES (?, ?, ?) RETURNING id').pluck()
+              .get(classId, Date.now() - 10_000, Date.now() - 9_000);
+            const insertEntry = db.prepare(`INSERT INTO arena_entries (participant_id, round_id, seen_at, answers, result, night, next_day)
+              VALUES (?, ?, ?, '[]', ?, ?, ?)`);
+            const insertReservation = db.prepare('INSERT INTO arena_reservations (round_id, participant_id, backpack_id, pick_order, slow) VALUES (?, ?, ?, ?, 0)');
+            participants.forEach((participant, index) => {
+              db.prepare("UPDATE participants SET scene = 'arena-next-day' WHERE id = ?").run(participant.id);
+              insertEntry.run(participant.id, roundId, Date.now(), JSON.stringify({ life: 7, correct: 10, escapedSafely: true }),
+                JSON.stringify({ result: { life: 7 } }), JSON.stringify({ life: 7, outcome: 'victory' }));
+              insertReservation.run(roundId, participant.id, index + 1, index + 1);
+            });
+            return { roundId, participants };
+          } finally {
+            db.close();
+          }
+        },
+        readFinalBattle(roundId) {
+          const db = new Database(join(directory, 'test.sqlite'), { readonly: true });
+          try {
+            const saved = db.prepare('SELECT final_battle FROM arena_rounds WHERE id = ?').pluck().get(roundId);
+            return saved ? JSON.parse(saved) : undefined;
+          } finally {
+            db.close();
+          }
+        },
+        saveFinalBattle(roundId, battle) {
+          const db = new Database(join(directory, 'test.sqlite'));
+          try { db.prepare('UPDATE arena_rounds SET final_battle = ? WHERE id = ?').run(JSON.stringify(battle), roundId); }
+          finally { db.close(); }
+        },
         arenaQuestions(participantId) {
           const db = new Database(join(directory, 'test.sqlite'), { readonly: true });
           try {
@@ -476,8 +510,8 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(first.getByRole('heading', { name: 'You did it!' })).toBeVisible();
     await expect(first.getByRole('timer')).toHaveCount(0);
     await first.getByRole('button', { name: 'Continue' }).click();
-    await expect(first.getByRole('heading', { name: 'End of the game' })).toBeVisible();
-    await expect(first.getByRole('img', { name: '7 of 7 lives' })).toBeVisible();
+    await expect(first.getByRole('heading', { name: 'The Final Battle' })).toBeVisible();
+    await expect(first.getByText('The Final Battle will begin when every surviving tribute finishes The Next Day.')).toBeVisible();
 
     const secondParticipant = classroom.participants.find(({ name }) => name === 'Second tribute');
     await second.setViewportSize(nightViewports[0]);
@@ -487,8 +521,8 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await second.getByRole('button', { name: 'Use bandages and antiseptic' }).tap();
     await second.getByRole('button', { name: 'Start questions' }).tap();
     await expect(second.getByText('Question 1 of 5')).toBeVisible();
-    for (const { options, correctOption } of classroomServer.nightQuestions(secondParticipant.id)) {
-      await second.getByRole('button', { name: options[correctOption], exact: true }).tap();
+    for (const { correctOption } of classroomServer.nightQuestions(secondParticipant.id)) {
+      await second.locator('.game-quiz-answer').nth(['A', 'B', 'C', 'D'].indexOf(correctOption)).tap();
     }
     await expect(second.getByRole('heading', { name: 'Your wound is now well treated.' })).toBeVisible();
     await expect(second.getByText('+1 Life')).toBeVisible();
@@ -971,7 +1005,7 @@ visualTest('four browsers complete the class and resume using the same database'
       await trident.locator(`input[name="answer-${index}"]`).fill(answer);
     }
     await trident.locator('summary').click();
-    await trident.getByRole('navigation', { name: 'Visited scenes' }).getByRole('link', { name: 'Opening' }).click();
+    await trident.getByRole('navigation', { name: 'Journey' }).getByRole('link', { name: 'Opening' }).click();
     await expect(trident.getByText('Read-only scene.', { exact: false })).toBeVisible();
     await trident.getByRole('link', { name: 'Return to current scene' }).click();
     await expect(trident.locator('input[name="answer-0"]')).toHaveValue('Seven');
@@ -1033,6 +1067,58 @@ visualTest('four browsers complete the class and resume using the same database'
     await press(axe, 'Join');
     await expect(axe).toHaveURL(address + '/jogo/convite');
     await expect(axe.getByRole('heading', { name: 'Ampert’s invitation' })).toBeVisible();
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});
+
+visualTest('The Final Battle synchronizes three student browsers and fits required viewports', async ({ browser, classroomServer, address }, testInfo) => {
+  const contexts = [];
+  try {
+    const teacher = await browser.newContext({ baseURL: address });
+    contexts.push(teacher);
+    await teacher.request.post('/api/login/teacher', { data: { password } });
+    const classResponse = await teacher.request.post('/api/admin/classes', { data: { name: 'Final Battle visuals' } });
+    expect(classResponse.status()).toBe(201);
+    const classroom = await classResponse.json();
+    const tributes = [];
+    for (const [name, district] of [['Maya', 7], ['Lucas', 9], ['Eduarda', 4]]) {
+      const context = await browser.newContext({ baseURL: address, viewport: { width: 1366, height: 768 } });
+      contexts.push(context);
+      const registration = await context.request.post('/api/register/student', { data: { joinCode: classroom.joinCode, name, district } });
+      expect(registration.ok()).toBe(true);
+      tributes.push({ name, district, context, page: await context.newPage() });
+    }
+    const { roundId, participants } = classroomServer.prepareFinalBattle(classroom.id);
+    for (const tribute of tributes) {
+      const response = await tribute.context.request.post('/api/student/arena/next-day/continue', { data: { roundId } });
+      expect(response.ok()).toBe(true);
+      await tribute.page.goto('/jogo/arena/final-battle');
+    }
+    const leader = tributes[0];
+    await expect(leader.page.getByRole('heading', { name: 'THE FINAL BATTLE', exact: true })).toBeVisible();
+    await expect.poll(async () => {
+      const response = await leader.context.request.get('/api/student/arena/final-battle');
+      return (await response.json()).phase;
+    }, { timeout: 12_000 }).toBe('battle');
+    const stateResponse = await leader.context.request.get('/api/student/arena/final-battle');
+    const state = await stateResponse.json();
+    const activeIndex = participants.findIndex(({ id }) => id === state.attacker.id);
+    const activeTribute = tributes[activeIndex];
+    await expect(activeTribute.page.getByText('Question 1 of 3')).toBeVisible();
+    await expect(activeTribute.page.getByText('Target:', { exact: false })).toBeVisible();
+
+    for (const [width, height, label] of [[360, 800, 'mobile-360'], [390, 844, 'mobile-390'], [1366, 768, 'notebook'], [1920, 1080, 'desktop']]) {
+      await activeTribute.page.setViewportSize({ width, height });
+      await expect(activeTribute.page.getByText('Question 1 of 3')).toBeVisible();
+      expect(await activeTribute.page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await activeTribute.page.screenshot({ path: testInfo.outputPath(`final-battle-${label}.png`), animations: 'disabled', fullPage: true });
+    }
+    for (const tribute of tributes.filter(({ page }) => page !== activeTribute.page)) {
+      await expect(tribute.page.getByText('Question 1 of 3')).toBeVisible();
+      await expect(tribute.page.getByRole('region', { name: 'Battle question' }).getByRole('button')).toHaveCount(4);
+      await expect(tribute.page.getByRole('region', { name: 'Battle question' }).getByRole('button').first()).toBeDisabled();
+    }
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Alert, Button } from '@/components/ui';
 import type { StudentSession } from '@/http/contracts';
@@ -56,6 +57,7 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
   heading: (title: string) => ReactNode;
 }) {
   const { updateArenaProgress } = useGame();
+  const router = useRouter();
   const { battle, damageSide, seconds, busy, error, submit } = useNextDay(readOnly);
   const questionHeading = useRef<HTMLHeadingElement>(null);
   const position = battle?.phase === 'question' ? battle.position : undefined;
@@ -68,6 +70,10 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
   useEffect(() => {
     if (savedLife !== undefined && savedLife !== student.life) updateArenaProgress({ life: savedLife });
   }, [savedLife, student.life, updateArenaProgress]);
+
+  useEffect(() => {
+    if (student.scene === 'arena-final-battle') router.replace(gamePath('arena-final-battle'));
+  }, [router, student.scene]);
 
   useEffect(() => {
     if (position !== undefined) questionHeading.current?.focus({ preventScroll: true });
@@ -159,6 +165,7 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
           const { scene } = await completeNextDay(battle.roundId);
           window.location.assign(gamePath(scene));
         })}>Continue</Button>}
+        {(battle.outcome === 'defeat' || readOnly) && <Button onClick={() => router.push(gamePath('arena-final-battle'))}>Watch the final battle</Button>}
       </div>}
     </div>
     {combat && <BattleOpponent mutt={combat.mutt} damaged={damaged} />}

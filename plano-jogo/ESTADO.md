@@ -1,9 +1,9 @@
 # Retomada do projeto
 
-Retomar em: etapas/12-the-next-day.md
-Estado: The Next Day implementado, com vitória ou eliminação após o combate individual.
-Última evidência: build de produção, 102 testes Jest em 17 suítes e cinco cenários Playwright no Chrome.
-Próxima ação concreta: validar a Arena, a primeira noite e o combate com dois ou três celulares físicos na rede usada em aula.
+Retomar em: etapas/13-the-final-battle.md
+Estado: The Final Battle implementada com turnos multiplayer, habilidade do Distrito 9, eliminação e vitória.
+Última evidência: build de produção, 109 testes Jest em 19 suítes e seis cenários Playwright aprovados no Chrome, incluindo três sessões e quatro resoluções da batalha final.
+Próxima ação concreta: validar uma partida completa em dois ou três celulares físicos na rede usada em aula.
 
 | Etapa | Estado |
 |---|---|
@@ -19,6 +19,7 @@ Próxima ação concreta: validar a Arena, a primeira noite e o combate com dois
 | 10 Migração para Next.js | Concluída. |
 | 11 The Arena e The First Night | Concluídas. |
 | 12 The Next Day | Combate e retomada implementados. |
+| 13 The Final Battle | Implementada e validada em testes automatizados e navegador. |
 
 ## Ajustes da Arena
 
@@ -34,6 +35,14 @@ Próxima ação concreta: validar a Arena, a primeira noite e o combate com dois
 - A tela da luta em `BattleField` mostra as duas vidas no topo, a mochila no cabeçalho, o painel à esquerda e o MUTT à direita no desktop. No celular, a arte fica abaixo das perguntas. A composição dos Pink Birds inclui a nova variação em voo.
 - O fim de uma rodada exibe o efeito de impacto no alvo confirmado pela resposta do servidor. A recarga de um resultado salvo não repete o efeito. A preferência por movimento reduzido mantém o destaque e o indicador de perda.
 - Os testes unitários e HTTP cobrem sorteio, danos, expiração, retomada após reinício, vitória e limpeza de progresso. O Playwright cobre vitória, derrota, expiração real do cronômetro e retomada no navegador. As capturas em 1440 × 900 e 360 × 800 foram inspecionadas, incluindo a posição da mochila em relação às alternativas no celular. O projeto está sem script de lint.
+
+## The Final Battle
+
+- `/jogo/arena/final-battle` inicia quando os sobreviventes concluem The Next Day. O estado compartilhado da turma fica em `arena_rounds.final_battle`, com ordem estável, perguntas, respostas, prazo absoluto, habilidade consumida, vidas, eliminações e vencedor. A continuidade não restaura vidas.
+- `src/server/domain/final-battle.mjs` contém regras de turno e combate. A aplicação valida respostas e bombas dentro de transações SQLite imediatas. Três acertos causam um dano; a bomba do Distrito 9 acrescenta três perguntas sem reiniciar a pergunta nem o prazo atual. Os participantes eliminados continuam como espectadores.
+- A tela reutiliza HUD, mochila, perguntas, corações, avatares e molduras existentes. A tela da professora apresenta Life na fase final. O layout móvel mantém a mochila no fluxo para não cobrir as respostas.
+- `npm test` passou em 109 testes e 19 suítes; `npm run typecheck` e `npm run build` passaram. `npm run test:e2e` passou nos seis cenários Playwright. O cenário da batalha sincroniza três navegadores e verificou 360 × 800, 390 × 844, 1366 × 768 e 1920 × 1080. As capturas foram inspecionadas no Chrome. Não há script de lint configurado.
+- O teste em celulares físicos e a rede de aula permanece pendente.
 
 ## Redesign do cadastro e dos quizzes
 

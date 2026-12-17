@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId, SponsorshipState, StudentJourney, ArenaState, BackpackId, NightChoice, NightState, NextDayState } from './contracts';
+import type { Classroom, Dashboard, ReviewAction, Scene, Session, StationState, StudentSession, AmpertChoice, StationId, SponsorshipState, StudentJourney, ArenaState, BackpackId, NightChoice, NightState, NextDayState, FinalBattleState } from './contracts';
 
 const classPath = (id: number) => '/admin/classes/' + id;
 const stationPath = (station: StationId) => '/student/' + station;
@@ -65,4 +65,11 @@ export const startMuttRound = (roundId: number, round: number) =>
 export const answerMuttQuestion = (roundId: number, round: number, position: number, option: string) =>
   api<NextDayState>(nextDayPath + '/answer', { roundId, round, position, option });
 export const completeNextDay = (roundId: number) =>
-  api<{ scene: 'arena-complete' }>(nextDayPath + '/continue', { roundId });
+  api<{ scene: 'arena-final-battle' }>(nextDayPath + '/continue', { roundId });
+
+const finalBattlePath = arenaPath + '/final-battle';
+export const getFinalBattle = () => api<FinalBattleState>(finalBattlePath);
+export const answerFinalBattle = (roundId: number, turn: number, position: number, option: string) =>
+  api<FinalBattleState>(finalBattlePath + '/answer', { roundId, turn, position, option });
+export const useFinalBattleBomb = (roundId: number) =>
+  api<FinalBattleState>(finalBattlePath + '/bomb', { roundId });
