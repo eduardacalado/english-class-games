@@ -1,0 +1,28 @@
+main > section.sponsorship-stage[data-scene] {
+  padding-inline: max(clamp(.75rem, 1.75vw, 2rem), env(safe-area-inset-left))
+    max(clamp(.75rem, 1.75vw, 2rem), env(safe-area-inset-right));
+  padding-block-start: clamp(1rem, 7dvh, 4.25rem);
+  padding-block-end: calc(5.5rem + env(safe-area-inset-bottom));
+  background: #080e13;
+}
+
+.sponsorship-stage[data-scene]::before {
+  background: linear-gradient(90deg, #020506d4, #0205064d 47%, transparent 75%),
+    radial-gradient(ellipse at 86% 1%, #487ea54d, transparent 41%),
+    linear-gradient(180deg, #02050685, transparent 38%, #02050640);
+}
+
+.sponsorship-stage[data-scene] > img:first-child {
+  object-position: 57% center;
+}
+
+.sponsorship-stage .game-quiz-answer.sponsorship-action::after {
+  inset: 2px;
+  background: linear-gradient(158deg, #b67b29, #ffd477 43%, #ca872c 74%, #a96b20);
+  box-shadow: inset 0 0 0 2px #f6ca72, inset 0 0 0 5px #6b3c1338;
+}
+
+@media (max-width: 40rem) {
+  main > section.sponsorship-stage[data-scene] { padding-block-start: 1.15rem; }
+  .sponsorship-stage[data-scene]::before { background: #02050694; }
+}

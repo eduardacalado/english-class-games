@@ -87,6 +87,15 @@ const visualTest = test.extend({
             db.close();
           }
         },
+        setBattleMutt(participantId, mutt) {
+          const db = new Database(join(directory, 'test.sqlite'));
+          try {
+            db.prepare("UPDATE arena_entries SET next_day = json_set(next_day, '$.mutt', ?) WHERE participant_id = ?")
+              .run(mutt, participantId);
+          } finally {
+            db.close();
+          }
+        },
         expireSession(token) {
           const db = new Database(join(directory, 'test.sqlite'));
           try {
@@ -194,10 +203,17 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     }
     await first.setViewportSize(viewport);
     await first.getByText('Menu', { exact: true }).click();
-    await expect(first.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('7');
-    await expect(first.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Sponsorship' }).locator('strong')).toHaveText('1');
-    await expect(first.getByRole('list', { name: 'Attributes' }).locator('li span[aria-hidden]')).toHaveCount(7);
-    await expect(first.getByRole('navigation', { name: 'Visited scenes' })).toHaveCount(0);
+    await expect(first.getByRole('complementary', { name: 'Student menu' }).getByRole('list').first().getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('7');
+    await expect(first.getByRole('complementary', { name: 'Student menu' }).locator('ul li svg')).toHaveCount(7);
+    const studentMenu = first.getByRole('complementary', { name: 'Student menu' });
+    await expect(studentMenu.getByRole('heading', { name: 'Tribute stats' })).toBeVisible();
+    await expect(studentMenu.getByRole('heading', { name: 'Journey' })).toBeVisible();
+    await expect(studentMenu.getByRole('navigation', { name: 'Journey' }).getByRole('link', { name: 'The Arena' })).toHaveAttribute('aria-current', 'page');
+    await first.setViewportSize({ width: 1672, height: 941 });
+    await first.screenshot({ path: testInfo.outputPath('student-menu-desktop.png'), animations: 'disabled' });
+    await first.setViewportSize({ width: 320, height: 640 });
+    await first.screenshot({ path: testInfo.outputPath('student-menu-mobile.png'), animations: 'disabled' });
+    await first.setViewportSize(viewport);
     await first.getByText('Menu', { exact: true }).click();
     await first.getByRole('button', { name: 'Backpack', exact: true }).click();
     await expect(first.getByRole('dialog', { name: 'No backpack yet' })).toBeVisible();
@@ -242,7 +258,7 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(last.getByRole('region', { name: 'Class story' }).getByText('1 sunflower-shaped bomb')).toBeVisible();
     await expect(first.getByText('1 sunflower-shaped bomb')).toHaveCount(0);
     await last.getByText('Menu', { exact: true }).tap();
-    await expect(last.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('6');
+    await expect(last.getByRole('complementary', { name: 'Student menu' }).getByRole('list').first().getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('6');
     await last.getByText('Menu', { exact: true }).tap();
     await last.getByRole('button', { name: 'Start quiz' }).tap();
     await expect(last.getByText('Question 1 of 10')).toBeVisible();
@@ -260,7 +276,7 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(last.getByText('−1 Life', { exact: true })).toBeVisible();
     expect(await last.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await last.getByText('Menu', { exact: true }).tap();
-    await expect(last.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('5');
+    await expect(last.getByRole('complementary', { name: 'Student menu' }).getByRole('list').first().getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('5');
     await last.getByText('Menu', { exact: true }).tap();
     await last.getByRole('button', { name: 'Continue' }).tap();
     await expect(last.getByRole('heading', { name: 'The First Night' })).toBeVisible();
@@ -342,12 +358,13 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(last.getByRole('img', { name: '3 of 7 lives' })).toBeVisible();
     await expect(continueButton).toHaveCount(0);
 
-    async function enterBattle(student, life) {
+    async function enterBattle(student, life, prepareOpponent) {
       const combatants = student.getByRole('complementary', { name: 'Combatants' });
       await expect(student.getByRole('heading', { name: 'The Next Day' })).toBeVisible();
       await expect(combatants.getByRole('progressbar').first()).toHaveAttribute('value', String(life));
       await student.getByRole('button', { name: 'Continue', exact: true }).click();
       await expect(student.getByText('A MUTT is approaching...')).toBeVisible();
+      prepareOpponent?.();
       await expect(student.getByText(/You are facing:/)).toBeVisible();
       const opponent = await student.getByText(/You are facing:/).innerText();
       await student.reload();
@@ -371,21 +388,40 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await last.goto('/jogo/arena/next-day');
     await enterBattle(last, 3);
     await expect(last.getByRole('timer')).toContainText('10 seconds remaining');
-    const finalAnswer = await last.getByRole('region', { name: 'Class story' }).getByRole('button').last().boundingBox();
-    const battleBackpack = await last.getByRole('button', { name: 'Backpack', exact: true }).boundingBox();
-    expect(battleBackpack.y).toBeGreaterThanOrEqual(finalAnswer.y + finalAnswer.height);
+    const mobileCombatants = last.getByRole('complementary', { name: 'Combatants' });
+    const statusPosition = await mobileCombatants.boundingBox();
+    const battleBackpack = last.getByRole('button', { name: 'Backpack', exact: true });
+    const backpackPosition = await battleBackpack.boundingBox();
+    expect(backpackPosition.y + backpackPosition.height).toBeLessThan(statusPosition.y);
+    const mobileCrest = await last.locator('.game-quiz-hud img').boundingBox();
+    expect(backpackPosition.x).toBeGreaterThan(mobileCrest.x + mobileCrest.width);
+    await expect(last.getByRole('img', { name: '3 of 7 lives' })).toHaveCount(0);
     await last.screenshot({ path: testInfo.outputPath('next-day-mobile.png'), fullPage: true, animations: 'disabled' });
     expect(await last.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await expect(last.getByText('Question 2 of 3', { exact: true })).toBeVisible({ timeout: 14_000 });
     await expect(last.getByText('Time expired')).toBeVisible();
     await answerBattleRound(last, lastParticipant.id, { from: 1 });
     await expect(last.getByText('The MUTT attacks you! You lose 1 health point.')).toBeVisible();
-    await expect(last.getByRole('img', { name: '2 of 7 lives' })).toBeVisible();
+    await expect(mobileCombatants.getByRole('progressbar').first()).toHaveAttribute('value', '2');
+    const tributeImpact = mobileCombatants.locator('[data-battle-impact="tribute"]');
+    await expect(tributeImpact.getByText('−1 HP', { exact: true })).toHaveCount(1);
+    await expect(tributeImpact).toHaveCSS('animation-name', 'next-day-hit');
+    await expect(last.locator('[data-opponent-motion="tribute"]')).toHaveCSS('animation-name', 'next-day-mutt-lunge');
+    await last.reload();
+    await expect(mobileCombatants.getByRole('progressbar').first()).toHaveAttribute('value', '2');
+    await expect(tributeImpact).toHaveCount(0);
+    await battleBackpack.click();
+    await expect(inventory).toBeVisible();
+    await last.keyboard.press('Escape');
+    await expect(battleBackpack).toBeFocused();
 
+    await last.emulateMedia({ reducedMotion: 'reduce' });
     for (const lives of [1, 0]) {
       await last.getByRole('button', { name: 'Next round' }).click();
       await answerBattleRound(last, lastParticipant.id, { wrongFirst: true });
-      await expect(last.getByRole('img', { name: `${lives} of 7 lives` })).toBeVisible();
+      await expect(mobileCombatants.getByRole('progressbar').first()).toHaveAttribute('value', String(lives));
+      await expect(tributeImpact.getByText('−1 HP', { exact: true })).toBeVisible();
+      await expect(tributeImpact).toHaveCSS('animation-name', 'none');
     }
     await expect(last.getByText(/You have been eliminated/)).toBeVisible();
     await expect(last.getByRole('timer')).toHaveCount(0);
@@ -414,8 +450,11 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(first.getByRole('img', { name: '7 of 7 lives' })).toBeVisible();
     await first.getByRole('button', { name: 'Continue' }).click();
     await first.setViewportSize({ width: 1440, height: 900 });
-    await enterBattle(first, 7);
+    await enterBattle(first, 7, () => classroomServer.setBattleMutt(firstParticipant.id, 'pink-birds'));
     await expect(first.getByText('Question 1 of 3', { exact: true })).toBeVisible();
+    const flight = first.locator('img[src="/next-day/pink-bird-flight.webp"]');
+    await expect(flight).toHaveCount(2);
+    await expect.poll(() => flight.first().evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
     await first.screenshot({ path: testInfo.outputPath('next-day-desktop.png'), fullPage: true, animations: 'disabled' });
     expect(await first.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
     await first.reload();
@@ -424,6 +463,14 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
       await answerBattleRound(first, firstParticipant.id);
       await expect(first.getByText('Successful attack! The MUTT loses 1 health point.')).toBeVisible();
       await expect(first.getByRole('complementary', { name: 'Combatants' }).getByRole('progressbar').nth(1)).toHaveAttribute('value', String(7 - round));
+      if (round === 1) {
+        const muttImpact = first.locator('[data-battle-impact="mutt"]');
+        const opponent = first.locator('[data-opponent-motion="mutt"]');
+        await expect(muttImpact.getByText('−1 HP', { exact: true })).toHaveCount(1);
+        await expect(opponent).toHaveCSS('animation-name', 'next-day-mutt-recoil');
+        expect(await opponent.evaluate((element) => getComputedStyle(element, '::after').animationName)).toBe('next-day-strike');
+        await first.screenshot({ path: testInfo.outputPath('next-day-round-result.png'), fullPage: true, animations: 'disabled' });
+      }
       if (round < 7) await first.getByRole('button', { name: 'Next round' }).click();
     }
     await expect(first.getByRole('heading', { name: 'You did it!' })).toBeVisible();
@@ -461,7 +508,6 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     await expect(lastCard.getByRole('list', { name: 'Atributos' }).getByRole('listitem').filter({ hasText: 'Life' }).locator('strong')).toHaveText('7');
     await expect(start).toBeEnabled();
     await last.getByText('Menu', { exact: true }).tap();
-    await expect(last.getByRole('list', { name: 'Attributes' }).getByRole('listitem').filter({ hasText: 'Sponsorship' }).locator('strong')).toHaveText('1');
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }
@@ -804,6 +850,32 @@ visualTest('classroom visuals, Ampert rewards and entry navigation', async ({ pa
     await expect(quizStudent.getByRole('heading', { name: 'Sponsorship result' })).toBeVisible();
     await expect(quizStudent.locator('dd').first()).toHaveText(/^\d+ \/ 12$/);
     await checkImage('[data-scene="sponsorship-result"] img', 'sponsorship-background', quizStudent);
+    const result = quizStudent.getByRole('region', { name: 'Class story' });
+    await expect(result.locator('dt')).toHaveText(['Score', 'Correct answers', 'Speed bonus', 'Sponsorship']);
+    for (const [width, height] of [[360, 800], [1672, 941]]) {
+      await quizStudent.setViewportSize({ width, height });
+      await expect(result.getByRole('button', { name: 'Enter the Arena' })).toBeInViewport();
+      expect(await quizStudent.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      if (width === 1672) {
+        const titleFits = await result.getByRole('heading', { name: 'Sponsorship result' }).evaluate((title) =>
+          title.clientHeight <= Number.parseFloat(getComputedStyle(title).lineHeight) + 1);
+        expect(titleFits).toBe(true);
+      }
+      await quizStudent.screenshot({ path: testInfo.outputPath(`sponsorship-result-${width}.png`), animations: 'disabled' });
+    }
+    await quizStudent.goto(address + '/jogo/sponsorship/introducao');
+    const challenge = quizStudent.getByRole('region', { name: 'Class story' });
+    const returnToResult = challenge.getByRole('link', { name: 'Return to current scene' });
+    await expect(challenge.getByText('Read-only scene.')).toBeVisible();
+    await expect(challenge.getByRole('button', { name: 'Start quiz' })).toHaveCount(0);
+    for (const [width, height] of [[360, 800], [1672, 941]]) {
+      await quizStudent.setViewportSize({ width, height });
+      await expect(returnToResult).toBeInViewport();
+      expect(await quizStudent.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await quizStudent.screenshot({ path: testInfo.outputPath(`sponsorship-challenge-${width}.png`), animations: 'disabled' });
+    }
+    await returnToResult.click();
+    await expect(quizStudent).toHaveURL(address + '/jogo/sponsorship/resultado');
     await quizStudent.goto(address + '/jogo/sponsorship');
     await expect(quizStudent.getByText('Read-only scene.', { exact: false })).toBeVisible();
     await expect(quizStudent.getByRole('link', { name: 'View quiz result' })).toBeVisible();

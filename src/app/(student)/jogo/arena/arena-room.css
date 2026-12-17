@@ -1,8 +1,3 @@
-main[data-arena-room] > .game-quiz-hud {
-  min-height: clamp(3.15rem, 6.1dvh, 3.6rem);
-  padding-inline: clamp(.25rem, 1.5vw, 1.75rem);
-}
-
 main[data-arena-room] > section[data-scene='arena-room'] {
   padding-block-start: clamp(1rem, 3dvh, 1.75rem);
   background: #161c1e;
@@ -14,11 +9,6 @@ main[data-arena-room] > section[data-scene='arena-room']::before {
 
 main[data-arena-room] > section[data-scene='arena-room'] > img:first-child {
   object-position: center bottom;
-}
-
-main[data-arena-room] > div:has(> .game-quiz-backpack[aria-haspopup='dialog']) {
-  padding-inline: max(1.15rem, env(safe-area-inset-left));
-  padding-block-end: max(1.1rem, env(safe-area-inset-bottom));
 }
 
 .arena-room-title-rule {

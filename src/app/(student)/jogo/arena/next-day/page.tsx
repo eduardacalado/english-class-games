@@ -3,18 +3,20 @@
 import Image from 'next/image';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Alert, Button } from '@/components/ui';
-import type { NextDayState, StudentSession } from '@/http/contracts';
+import type { StudentSession } from '@/http/contracts';
 import { answerMuttQuestion, completeNextDay, getNextDay, revealMutt, startMuttRound } from '@/http/operations';
 import { GameScene } from '../../_components/GameScene';
 import { LifeChange } from '../../_components/GameHud';
 import { QuizAnswers, quizCardClass } from '../../_components/GameQuiz';
 import { gamePath } from '../../_components/gameRoutes';
 import { useGame } from '../../_components/useGame';
+import { BattleOpponent, BattleStatus } from './_components/BattleField';
 import { useNextDay } from './useNextDay';
 import './next-day.css';
 
 const muttNames = { squirrels: 'Squirrels', 'pink-birds': 'Pink Birds', porcupine: 'Porcupine' };
 const answerLabels = { pending: 'Pending', correct: 'Correct', incorrect: 'Incorrect', timeout: 'Time expired' };
+const answerMarks = { pending: '○', correct: '✓', incorrect: '×', timeout: '×' };
 const attackMessages = { tribute: 'Successful attack! The MUTT loses 1 health point.', mutt: 'The MUTT attacks you! You lose 1 health point.' };
 const victoryText = 'The MUTT falls to the ground. You take a deep breath and look around. For now, you are safe. But somewhere in the arena, the other tributes are still fighting for their lives. You have survived another challenge.';
 const defeatText = 'You hear a cannon in the distance. Your journey in the arena has come to an end. You have been eliminated.';
@@ -54,11 +56,12 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
   heading: (title: string) => ReactNode;
 }) {
   const { updateArenaProgress } = useGame();
-  const { battle, seconds, busy, error, submit } = useNextDay(readOnly);
+  const { battle, damageSide, seconds, busy, error, submit } = useNextDay(readOnly);
   const questionHeading = useRef<HTMLHeadingElement>(null);
   const position = battle?.phase === 'question' ? battle.position : undefined;
   const roundNumber = battle && 'round' in battle ? battle.round : undefined;
   const savedLife = battle?.life;
+  const combat = battle && 'progress' in battle ? battle : undefined;
   const questionCount = battle && 'progress' in battle ? battle.progress.length : 0;
   const isRoundOutcome = battle?.phase === 'round-result' || battle?.phase === 'finished';
 
@@ -71,7 +74,14 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
   }, [position, roundNumber]);
 
   const disabled = readOnly || busy || Boolean(error);
-  return <div className="mx-auto grid w-full max-w-7xl items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+  const layoutClass = combat ? 'grid w-full items-start gap-3 lg:grid-cols-2 lg:gap-x-8 lg:gap-y-6'
+    : 'mx-auto grid w-full max-w-7xl items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]';
+  const cardClass = combat ? `${quizCardClass} lg:max-w-none` : quizCardClass;
+  const damaged = readOnly ? undefined : damageSide;
+
+  return <div className={layoutClass} data-next-day-combat={combat ? true : undefined}>
+    {combat ? <BattleStatus studentName={student.name} district={district}
+      life={combat.life} muttName={muttNames[combat.mutt]} muttLife={combat.muttLife} damaged={damaged} /> :
     <aside aria-label="Combatants" className="grid grid-cols-2 gap-2 sm:gap-3 lg:sticky lg:top-20 lg:grid-cols-1">
       <Fighter key={`tribute-${roundNumber}-${isRoundOutcome}`} name={student.name} subtitle={`District ${district}`}
         image={`/next-day/district-${district}.webp`} life={savedLife ?? student.life ?? 0}
@@ -79,8 +89,8 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
       {battle && 'mutt' in battle && <Fighter key={`mutt-${roundNumber}-${isRoundOutcome}`} name={muttNames[battle.mutt]}
         subtitle="Capitol-engineered MUTT" image={`/next-day/${battle.mutt}.png`} life={battle.muttLife}
         hit={isRoundOutcome && battle.attack === 'tribute'} />}
-    </aside>
-    <div className={quizCardClass}>
+    </aside>}
+    <div className={cardClass}>
       <div className="mb-4 [&>h1]:m-0! [&>h1]:text-[clamp(2rem,6vw,4rem)]! [&>h1]:text-[#f4e7d1]">
         {heading('The Next Day')}
       </div>
@@ -106,24 +116,29 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
         <p className="text-xl text-[#f5ca81]">You are facing: {muttNames[battle.mutt]}</p>
         <Button disabled={disabled} onClick={() => void submit(() => startMuttRound(battle.roundId, 1))}>Start combat</Button>
       </div>}
-      {battle && 'progress' in battle && <>
-        <p className="mt-0 font-bold tracking-widest text-[#f5ca81] uppercase">Round {battle.round}</p>
-        <ol aria-label="Round progress" className="my-3 grid list-none grid-cols-3 gap-1.5 p-0 text-xs sm:text-sm">
-          {battle.progress.map((status, index) => <li key={index} data-answer-status={status}
-            className="grid gap-1 rounded-sm border border-solid border-[#4b5555] bg-[#202729] p-1.5 text-[#e3dfd2] data-[answer-status=correct]:border-[#68a880] data-[answer-status=correct]:text-[#b4eac9] data-[answer-status=incorrect]:border-[#b76763] data-[answer-status=incorrect]:text-[#ffbdb4] data-[answer-status=timeout]:border-[#b76763] data-[answer-status=timeout]:text-[#ffbdb4]">
-            <strong>Question {index + 1}</strong>
-            <span key={status} className={status === 'pending' ? undefined : 'motion-safe:animate-[next-day-question_.24s_ease-out]'}>{answerLabels[status]}</span>
+      {combat && <>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[#ffcd66]">
+          <p className="m-0! font-serif text-lg font-bold leading-tight! sm:text-2xl">Round {combat.round}</p>
+          {combat.phase === 'question' && <p role="timer" data-urgent={seconds <= 3}
+            className="m-0! inline-flex items-center gap-1.5 rounded-full border border-solid border-[#d6a641] bg-[#0a0d09] px-2.5 py-1 font-serif text-sm font-bold tabular-nums data-[urgent=true]:border-[#e6776d] data-[urgent=true]:text-[#ffd0c8] motion-safe:data-[urgent=true]:animate-[next-day-urgent_1s_ease-in-out_infinite] sm:px-4 sm:text-lg">
+            <svg className="size-4 shrink-0 sm:size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" />
+            </svg>
+            {seconds} seconds<span className="sr-only"> remaining</span>
+          </p>}
+        </div>
+        <ol aria-label="Round progress" className="my-2 grid list-none grid-cols-3 border-0 border-b border-solid border-[#c99849] px-0 pt-1 pb-2 text-[#f6c96c] sm:my-3 sm:pb-4">
+          {combat.progress.map((status, index) => <li key={index} data-answer-status={status} aria-current={position === index + 1 ? 'step' : undefined}
+            className="flex min-w-0 flex-wrap items-center justify-center gap-x-1 gap-y-0.5 border-0 border-solid border-[#b48644] px-1 font-serif text-[.7rem] font-bold leading-tight not-first:border-s sm:gap-x-2 sm:text-base lg:text-lg">
+            <span key={status} aria-hidden="true"
+              className="text-lg leading-none data-[mark=correct]:text-[#55e883] data-[mark=incorrect]:text-[#ff635d] data-[mark=timeout]:text-[#ff8a71] motion-safe:animate-[next-day-question_.24s_ease-out] sm:text-2xl"
+              data-mark={status}>{answerMarks[status]}</span>
+            <span>Q{index + 1} {answerLabels[status]}</span>
           </li>)}
         </ol>
       </>}
       {battle?.phase === 'question' && <div key={`${battle.round}-${battle.position}`} className="motion-safe:animate-[next-day-question_.24s_ease-out]">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[#f5ca81]">
-          <p className="m-0! font-semibold">Question {battle.position} of {questionCount}</p>
-          <p role="timer" data-urgent={seconds <= 3}
-            className="m-0! rounded-full border border-solid border-[#b68648] px-3 py-1 font-semibold tabular-nums data-[urgent=true]:border-[#e6776d] data-[urgent=true]:text-[#ffd0c8] motion-safe:data-[urgent=true]:animate-[next-day-urgent_1s_ease-in-out_infinite]">
-            {seconds} seconds remaining
-          </p>
-        </div>
+        <p className="sr-only">Question {battle.position} of {questionCount}</p>
         <h2 className="my-3 text-xl leading-snug text-balance sm:text-[clamp(1.2rem,3.1vh,1.85rem)]" tabIndex={-1} ref={questionHeading}>
           {battle.question}
         </h2>
@@ -131,7 +146,7 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
           onAnswer={(option) => void submit(() => answerMuttQuestion(battle.roundId, battle.round, battle.position, option))} />
       </div>}
       {isRoundOutcome && <p key={`attack-${battle.round}`} role="status"
-        className="rounded-sm border border-solid border-[#ac793b] bg-[#2f261b] p-3 font-semibold text-[#ffe0a3] motion-safe:animate-[next-day-question_.35s_ease-out]">
+        className="max-w-none! rounded-sm border border-solid border-[#ac793b] bg-[#2f261b] p-3 font-semibold text-[#ffe0a3] motion-safe:animate-[next-day-question_.35s_ease-out]">
         {attackMessages[battle.attack]}
         {battle.attack === 'mutt' && <> <LifeChange change={-1} /></>}
       </p>}
@@ -146,6 +161,7 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
         })}>Continue</Button>}
       </div>}
     </div>
+    {combat && <BattleOpponent mutt={combat.mutt} damaged={damaged} />}
   </div>;
 }
 

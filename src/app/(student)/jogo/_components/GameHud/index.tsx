@@ -42,19 +42,22 @@ export function LifeHearts({ life, featuredQuiz }: { life: number; featuredQuiz:
   </div>;
 }
 
-export function BackpackPanel({ backpack, featuredQuiz, inFlowOnMobile = false, arenaRoom = false }: {
+export function BackpackPanel({ backpack, featuredQuiz, inFlowOnMobile = false, compactGoldHud = false }: {
   backpack?: Backpack;
   featuredQuiz: boolean;
   inFlowOnMobile?: boolean;
-  arenaRoom?: boolean;
+  compactGoldHud?: boolean;
 }) {
   const titleId = useId();
   const { dialog, trigger, showBackpack, closeBackpack, restoreFocus } = useBackpackPanel();
   const dockPosition = inFlowOnMobile ? 'relative bg-[#081114] sm:fixed sm:bg-transparent' : 'fixed';
+  const dockPadding = compactGoldHud
+    ? 'px-[max(1.15rem,env(safe-area-inset-left))] pb-[max(1.1rem,env(safe-area-inset-bottom))]'
+    : 'px-[clamp(.8rem,2.35vw,2.5rem)] pb-[max(.75rem,env(safe-area-inset-bottom))] sm:pb-[clamp(1.2rem,3.6vh,2.2rem)]';
   const dockClass = featuredQuiz
-    ? `pointer-events-none inset-x-0 bottom-0 z-2 px-[clamp(.8rem,2.35vw,2.5rem)] pb-[max(.75rem,env(safe-area-inset-bottom))] sm:pb-[clamp(1.2rem,3.6vh,2.2rem)] ${dockPosition}`
+    ? `pointer-events-none inset-x-0 bottom-0 z-2 ${dockPadding} ${dockPosition}`
     : styles.dock;
-  const goldTriggerTypography = arenaRoom
+  const goldTriggerTypography = compactGoldHud
     ? 'min-h-[3.25rem]! px-5! text-lg! font-medium! text-foreground!'
     : 'px-4! font-serif! text-lg! text-[#f7c36c]! sm:text-xl!';
   const triggerClass = featuredQuiz
@@ -62,7 +65,7 @@ export function BackpackPanel({ backpack, featuredQuiz, inFlowOnMobile = false, 
     : styles.toggle;
 
   return <>
-    <div className={dockClass}>
+    <div className={dockClass} data-next-day-backpack={inFlowOnMobile || undefined}>
       <Button type="button" className={triggerClass} ref={trigger} aria-haspopup="dialog" onClick={showBackpack}>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M8 6h8a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a4 4 0 0 1 4-4Z" />

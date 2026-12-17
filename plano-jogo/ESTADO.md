@@ -2,7 +2,7 @@
 
 Retomar em: etapas/12-the-next-day.md
 Estado: The Next Day implementado, com vitória ou eliminação após o combate individual.
-Última evidência: build de produção, 100 testes Jest em 16 suítes e cinco cenários Playwright executados no Chrome.
+Última evidência: build de produção, 102 testes Jest em 17 suítes e cinco cenários Playwright no Chrome.
 Próxima ação concreta: validar a Arena, a primeira noite e o combate com dois ou três celulares físicos na rede usada em aula.
 
 | Etapa | Estado |
@@ -31,10 +31,13 @@ Próxima ação concreta: validar a Arena, a primeira noite e o combate com dois
 
 - `/jogo/arena/next-day` liga a Primeira Noite à introdução, à revelação, ao combate e aos finais. A navegação de vitória retorna ao encerramento existente. A arte e os prompts estão descritos na [etapa 12](etapas/12-the-next-day.md).
 - As regras de rodada ficam em `src/server/domain/next-day.mjs`. `src/server/application/next-day.mjs` usa a transação imediata da Arena para salvar respostas, prazos absolutos, dano e resultado no SQLite. As perguntas vêm de `english-review.json`.
+- A tela da luta em `BattleField` mostra as duas vidas no topo, a mochila no cabeçalho, o painel à esquerda e o MUTT à direita no desktop. No celular, a arte fica abaixo das perguntas. A composição dos Pink Birds inclui a nova variação em voo.
+- O fim de uma rodada exibe o efeito de impacto no alvo confirmado pela resposta do servidor. A recarga de um resultado salvo não repete o efeito. A preferência por movimento reduzido mantém o destaque e o indicador de perda.
 - Os testes unitários e HTTP cobrem sorteio, danos, expiração, retomada após reinício, vitória e limpeza de progresso. O Playwright cobre vitória, derrota, expiração real do cronômetro e retomada no navegador. As capturas em 1440 × 900 e 360 × 800 foram inspecionadas, incluindo a posição da mochila em relação às alternativas no celular. O projeto está sem script de lint.
 
 ## Redesign do cadastro e dos quizzes
 
+- A abertura e o resultado de Patrocínio em `/jogo/sponsorship/introducao` e `/jogo/sponsorship/resultado` reaproveitam a arte da sala de treino, o HUD compacto e a moldura dourada. A abertura mostra instruções antes do quiz ou um atalho para a cena atual ao ser revisitada. O placar destaca a nota e as três métricas retornadas pelo servidor. O build, os 102 testes Jest e os cinco cenários Playwright passaram. As duas telas foram verificadas no Chrome em 360 × 800 e 1672 × 941.
 - `/cadastro` usa a moldura compartilhada `StudentEntryFrame`, com a arte da entrada, campos em Tailwind e seleção nativa de distrito. As rotas `/jogo/sponsorship` e `/jogo/arena/night` compartilham `GameQuiz`, com opções identificadas por letras, progresso de sete e cinco etapas e HUD dourado. O cronômetro permanece no quiz de Patrocínio. A abertura da mochila e a navegação do menu continuam usando o HUD existente.
 - O fundo da Primeira Noite e o brasão da entrada foram reaproveitados. O ImageGen gerou `src/assets/sponsorship-quiz-background.webp` (1672 × 941, cerca de 88 kB) para o quiz de Patrocínio.
 - `npm test` executou o build e passou em 93 testes. Os cinco cenários Playwright passaram no Chrome com SQLite temporário. Foram capturados os três layouts em desktop e celular, com verificação do cadastro, do cronômetro, dos segmentos, da mochila e da retomada. O aceite em aparelho físico na rede de aula continua pendente.

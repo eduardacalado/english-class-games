@@ -7,6 +7,10 @@
 }
 
 .game-quiz-hud { --corner: 1rem; }
+.game-quiz-hud[data-compact-gold-hud] {
+  min-height: clamp(3.15rem, 6.1dvh, 3.6rem);
+  padding-inline: clamp(.25rem, 1.5vw, 1.75rem);
+}
 .game-quiz-card { --corner: 1.6rem; }
 .game-quiz-backpack { --corner: .7rem; }
 

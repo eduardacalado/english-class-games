@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NextDayState } from '@/http/contracts';
 import { getNextDay } from '@/http/operations';
+import { roundImpact } from './roundImpact.mjs';
 
 export function useNextDay(readOnly: boolean) {
   const [battle, setBattle] = useState<NextDayState>();
+  const [damageSide, setDamageSide] = useState<'tribute' | 'mutt'>();
   const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const mounted = useRef(false);
   const pending = useRef(false);
   const deadline = useRef(0);
+  const lastBattle = useRef<NextDayState>(undefined);
 
   const submit = useCallback(async (request: () => Promise<NextDayState | void>) => {
     if (pending.current) return;
@@ -19,9 +22,12 @@ export function useNextDay(readOnly: boolean) {
     try {
       const saved = await request();
       if (mounted.current && saved) {
+        const impact = roundImpact(lastBattle.current, saved);
+        lastBattle.current = saved;
         const remainingMs = 'remainingMs' in saved ? saved.remainingMs : 0;
         deadline.current = performance.now() + remainingMs;
         setSeconds(Math.ceil(remainingMs / 1_000));
+        setDamageSide(impact);
         setBattle(saved);
       }
     } catch (error) {
@@ -48,5 +54,5 @@ export function useNextDay(readOnly: boolean) {
     return () => window.clearInterval(timer);
   }, [battle, error, readOnly, submit]);
 
-  return { battle, seconds, busy, error, submit };
+  return { battle, damageSide, seconds, busy, error, submit };
 }

@@ -3,8 +3,34 @@
   to { opacity: 1; scale: 1; filter: blur(0); }
 }
 @keyframes next-day-hit {
-  25% { translate: .3rem 0; filter: brightness(1.5) saturate(1.2); }
-  55% { translate: -.2rem 0; }
+  20% { translate: -.23rem 0; }
+  42% { translate: .18rem 0; }
+  65% { translate: -.08rem 0; }
+}
+@keyframes next-day-health-flash {
+  22% { box-shadow: 0 0 .65rem var(--impact-tone); filter: brightness(1.5); }
+}
+@keyframes next-day-health-loss {
+  18% { scale: 1 1; opacity: 1; }
+  to { scale: 0 1; opacity: 0; }
+}
+@keyframes next-day-damage-number {
+  from { opacity: .25; translate: 0 .25rem; }
+  20%, 55% { opacity: 1; }
+  to { opacity: 0; translate: 0 -.75rem; }
+}
+@keyframes next-day-mutt-lunge {
+  28% { translate: -.75rem -.15rem; scale: 1.045; }
+  58% { translate: -.18rem 0; }
+}
+@keyframes next-day-mutt-recoil {
+  28% { translate: .65rem 0; rotate: 1.5deg; filter: brightness(1.25); }
+  60% { translate: .2rem 0; }
+}
+@keyframes next-day-strike {
+  from { opacity: 0; transform: rotate(-24deg) scaleX(.1); }
+  25% { opacity: 1; transform: rotate(-24deg) scaleX(1); }
+  to { opacity: 0; transform: translate(.85rem, -.5rem) rotate(-24deg) scaleX(1.05); }
 }
 @keyframes next-day-question {
   from { opacity: .65; translate: 0 .3rem; }
@@ -12,4 +38,98 @@
 }
 @keyframes next-day-urgent {
   50% { box-shadow: 0 0 0 .27rem #cb453f35; }
+}
+
+main:has([data-next-day-combat]) .game-quiz-hud [role='img'] {
+  display: none;
+}
+
+main:has([data-next-day-combat]) [data-next-day-backpack] {
+  position: fixed;
+  z-index: 4;
+  inset: .6rem max(.9rem, env(safe-area-inset-right)) auto auto;
+  padding: 0;
+  background: transparent;
+}
+
+section.game-quiz-scene[data-scene='arena-next-day']:has([data-next-day-combat]) {
+  padding-block-start: clamp(.65rem, 2.5vh, 1.65rem);
+  padding-block-end: max(1rem, env(safe-area-inset-bottom));
+}
+
+.next-day-health {
+  --health-fill: linear-gradient(#72f393, #21ad54 46%, #14873e);
+  appearance: none;
+  overflow: hidden;
+  border: 1px solid #6b6558;
+  border-radius: 999px;
+  background: #252722;
+}
+
+.next-day-health[data-side='mutt'] {
+  --health-fill: linear-gradient(#ff8585, #e72e3b 46%, #b30e20);
+}
+
+.next-day-health::-webkit-progress-bar { background: #252722; }
+.next-day-health::-webkit-progress-value { background: var(--health-fill); transition: width .3s ease-out; }
+.next-day-health::-moz-progress-bar { background: var(--health-fill); }
+
+[data-battle-impact='tribute'] { --impact-tone: #ff695d; }
+[data-battle-impact='mutt'] { --impact-tone: #ffd271; }
+[data-battle-impact] .next-day-health { border-color: var(--impact-tone); }
+
+.next-day-health-trail, .next-day-damage-number { position: absolute; pointer-events: none; }
+.next-day-health-trail {
+  inset-block: 1px;
+  width: calc(100% / 7);
+  background: var(--impact-tone);
+  border-radius: 0 999px 999px 0;
+  transform-origin: left center;
+}
+.next-day-damage-number {
+  z-index: 2;
+  inset-block-end: 100%;
+  inset-inline-end: 0;
+  color: var(--impact-tone);
+  background: #0a0d09;
+  border-radius: .2rem;
+  padding-inline: .2rem;
+  font-weight: 700;
+  text-shadow: 0 1px 4px #000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-battle-impact='tribute'] { animation: next-day-hit .45s ease-out; }
+  [data-battle-impact] .next-day-health { animation: next-day-health-flash .45s ease-out; }
+  .next-day-health-trail { animation: next-day-health-loss .45s ease-out both; }
+  .next-day-damage-number { animation: next-day-damage-number .45s ease-out both; }
+  .next-day-opponent { animation: next-day-reveal .45s ease-out; }
+  .next-day-opponent[data-opponent-motion='tribute'] { animation: next-day-mutt-lunge .45s ease-out; }
+  .next-day-opponent[data-opponent-motion='mutt'] { animation: next-day-mutt-recoil .45s ease-out; }
+  .next-day-opponent[data-opponent-motion='mutt']::after {
+    position: absolute;
+    z-index: 2;
+    inset: 48% 12% auto;
+    height: clamp(.25rem, 1vh, .65rem);
+    border-radius: 50%;
+    background: linear-gradient(90deg, transparent, #fff5c9 38%, #ffc253 63%, transparent);
+    box-shadow: 0 0 1rem #ffbb51;
+    content: '';
+    animation: next-day-strike .45s ease-out both;
+  }
+}
+
+@media (max-width: 40rem) {
+  @layer components {
+    main:has([data-next-day-combat]) [data-next-day-backpack] button {
+      gap: .35rem;
+      padding-inline: .65rem !important;
+      font-size: .92rem !important;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next-day-health::-webkit-progress-value { transition: none; }
+  .next-day-health-trail { display: none; }
 }
