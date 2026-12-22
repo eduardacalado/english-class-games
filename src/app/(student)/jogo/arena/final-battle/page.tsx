@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Alert, Button } from '@/components/ui';
+import { profiles } from '@/content/profiles';
 import { LifeChange, LifeHearts } from '../../_components/GameHud';
 import { QuizAnswers, QuizProgress, quizCardClass } from '../../_components/GameQuiz';
 import { GameScene } from '../../_components/GameScene';
@@ -40,7 +41,7 @@ function FighterPanel({ participant, active, target, lostLife }: {
   return <article className={`grid min-w-0 grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-sm border border-solid border-[#b78b47] bg-[#070a0ced] p-2 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-x-4 sm:p-3 ${highlight}`}
     data-alive={participant.alive} data-testid={`fighter-${participant.id}`}>
     <div className={`relative row-span-2 aspect-square overflow-hidden rounded-full border-2 border-solid border-[#e7b64b] bg-[#080b09] ${participant.alive ? '' : 'grayscale opacity-50'}`}>
-      <Image src={`/next-day/district-${participant.district}.webp`} alt="" fill unoptimized sizes="88px" className="object-cover" />
+      <Image src={profiles[participant.profileId].crest} alt="" fill unoptimized sizes="88px" className="object-contain p-1" />
       <span className="absolute inset-x-0 bottom-0 bg-[#080b09d9] text-center font-serif text-sm font-bold text-[#ffd36d]">D{participant.district}</span>
     </div>
     <div className="min-w-0 self-end">
@@ -64,7 +65,7 @@ function ParticipantRail({ participants, activeId }: { participants: FinalBattle
     <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3">
       {participants.map((participant) => <li key={participant.id} className={`flex min-w-0 items-center gap-2 border-b border-solid border-[#755b39] px-1 py-2 ${participant.alive ? '' : 'grayscale opacity-55'} ${participant.id === activeId ? 'text-[#ffd36d]' : 'text-[#f5eee2]'}`}>
         <span className="relative size-9 shrink-0 overflow-hidden rounded-full border border-solid border-[#bd914a]">
-          <Image src={`/next-day/district-${participant.district}.webp`} alt="" fill unoptimized sizes="36px" className="object-cover" />
+          <Image src={profiles[participant.profileId].crest} alt="" fill unoptimized sizes="36px" className="object-contain p-0.5" />
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold">{participant.name}</span>
@@ -102,7 +103,7 @@ function WinnerScreen({ battle, viewerId }: { battle: Extract<FinalBattleState, 
       <p className="m-0 font-serif text-sm font-bold tracking-[.24em] text-[#f5c95c]">THE VICTOR</p>
       <h2 className="m-0 font-serif text-4xl font-bold text-[#fff0d0] sm:text-6xl">WE HAVE A VICTOR!</h2>
       <div className="relative mx-auto my-4 size-36 overflow-hidden rounded-full border-4 border-solid border-[#f1c44e] shadow-[0_0_2.5rem_#f1bc4d80] sm:size-48">
-        <Image src={`/next-day/district-${winner.district}.webp`} alt="" fill unoptimized sizes="192px" className="object-cover" />
+        <Image src={profiles[winner.profileId].crest} alt="" fill unoptimized sizes="192px" className="object-contain p-2" />
       </div>
       <p className="m-0 font-serif text-3xl font-bold text-[#f7d98e]">{winner.name}</p>
       <p className="m-0! text-lg text-[#f3e5d0]">District {winner.district} · {winner.life} lives remaining</p>

@@ -420,6 +420,9 @@ visualTest('Arena synchronizes backpacks and preserves life and answers through 
     }
 
     await last.goto('/jogo/arena/next-day');
+    const introCombatants = last.getByRole('complementary', { name: 'Combatants' });
+    await expect(introCombatants.locator('img').first()).toHaveAttribute('src', /district-9[.-]/);
+    await last.screenshot({ path: testInfo.outputPath('next-day-district-crest.png'), fullPage: true, animations: 'disabled' });
     await enterBattle(last, 3);
     await expect(last.getByRole('timer')).toContainText('10 seconds remaining');
     const mobileCombatants = last.getByRole('complementary', { name: 'Combatants' });
@@ -1105,6 +1108,10 @@ visualTest('The Final Battle synchronizes three student browsers and fits requir
     const state = await stateResponse.json();
     const activeIndex = participants.findIndex(({ id }) => id === state.attacker.id);
     const activeTribute = tributes[activeIndex];
+    for (const participant of [state.attacker, state.target]) {
+      await expect(activeTribute.page.locator(`[data-testid="fighter-${participant.id}"] img`))
+        .toHaveAttribute('src', new RegExp(`district-${participant.district}[.-]`));
+    }
     await expect(activeTribute.page.getByText('Question 1 of 3')).toBeVisible();
     await expect(activeTribute.page.getByText('Target:', { exact: false })).toBeVisible();
 

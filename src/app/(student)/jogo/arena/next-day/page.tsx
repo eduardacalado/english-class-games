@@ -50,9 +50,10 @@ function Fighter({ name, subtitle, image, life, hit }: {
   </article>;
 }
 
-function ArenaPageContent({ student, district, readOnly, heading }: {
+function ArenaPageContent({ student, district, districtCrest, readOnly, heading }: {
   student: StudentSession;
   district: number;
+  districtCrest: string;
   readOnly: boolean;
   heading: (title: string) => ReactNode;
 }) {
@@ -90,7 +91,7 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
       life={combat.life} muttName={muttNames[combat.mutt]} muttLife={combat.muttLife} damaged={damaged} /> :
     <aside aria-label="Combatants" className="grid grid-cols-2 gap-2 sm:gap-3 lg:sticky lg:top-20 lg:grid-cols-1">
       <Fighter key={`tribute-${roundNumber}-${isRoundOutcome}`} name={student.name} subtitle={`District ${district}`}
-        image={`/next-day/district-${district}.webp`} life={savedLife ?? student.life ?? 0}
+        image={districtCrest} life={savedLife ?? student.life ?? 0}
         hit={isRoundOutcome && battle.attack === 'mutt'} />
       {battle && 'mutt' in battle && <Fighter key={`mutt-${roundNumber}-${isRoundOutcome}`} name={muttNames[battle.mutt]}
         subtitle="Capitol-engineered MUTT" image={`/next-day/${battle.mutt}.png`} life={battle.muttLife}
@@ -174,6 +175,6 @@ function ArenaPageContent({ student, district, readOnly, heading }: {
 
 export default function Page() {
   return <GameScene scene="arena-next-day">{({ profile, student, readOnly, heading }) =>
-    <ArenaPageContent student={student} district={profile.district} readOnly={readOnly} heading={heading} />
+    <ArenaPageContent student={student} district={profile.district} districtCrest={profile.crest} readOnly={readOnly} heading={heading} />
   }</GameScene>;
 }
